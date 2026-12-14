@@ -136,6 +136,8 @@ export function ProvisionTenantWizard() {
     if (form.adminName.trim().length < 3) errors[2] = "Enter the administrator's name.";
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.adminEmail.trim()))
       errors[2] = "Enter a valid administrator email.";
+    if (form.adminPassword !== form.adminPassword.trim())
+      errors[2] = "The password cannot start or end with spaces.";
     if (
       form.adminPassword.length < 8 ||
       !/[A-Za-z]/.test(form.adminPassword) ||
