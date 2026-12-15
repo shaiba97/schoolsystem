@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
@@ -6,7 +6,8 @@ import { ArrowRight, Check, CircleCheck } from "lucide-react";
 import { ApiError, systemApiFetch } from "@/lib/api/client";
 import type { PlatformTier } from "@/lib/api/plan-types";
 import { monthlyEquivalent, termTotal } from "@/lib/api/plan-types";
-import type { PlatformMarket, PlatformProvisionResult } from "@/lib/api/provision-types";
+import { MARKETS, marketByIso } from "@/lib/api/markets";
+import type { PlatformProvisionResult } from "@/lib/api/provision-types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,21 +23,7 @@ const STEPS = [
   { key: "review", label: "Review" },
 ] as const;
 
-/**
- * The markets the platform sells into. The backend holds the same table
- * (backend/src/platform/platform-markets.ts) and derives the currency and
- * timezone from it, so this list only decides what the operator sees.
- */
-const MARKETS: PlatformMarket[] = [
-  { code: "SD", name: "Sudan", nameAr: "السودان", currency: "SDG", timezone: "Africa/Khartoum", dialCode: "+249" },
-  { code: "BH", name: "Bahrain", nameAr: "البحرين", currency: "BHD", timezone: "Asia/Bahrain", dialCode: "+973" },
-  { code: "IQ", name: "Iraq", nameAr: "العراق", currency: "IQD", timezone: "Asia/Baghdad", dialCode: "+964" },
-  { code: "KW", name: "Kuwait", nameAr: "الكويت", currency: "KWD", timezone: "Asia/Kuwait", dialCode: "+965" },
-  { code: "OM", name: "Oman", nameAr: "عُمان", currency: "OMR", timezone: "Asia/Muscat", dialCode: "+968" },
-  { code: "QA", name: "Qatar", nameAr: "قطر", currency: "QAR", timezone: "Asia/Qatar", dialCode: "+974" },
-  { code: "SA", name: "Saudi Arabia", nameAr: "السعودية", currency: "SAR", timezone: "Asia/Riyadh", dialCode: "+966" },
-  { code: "AE", name: "United Arab Emirates", nameAr: "الإمارات", currency: "AED", timezone: "Asia/Dubai", dialCode: "+971" },
-];
+
 
 const USD = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -93,7 +80,7 @@ export function ProvisionTenantWizard() {
   const [pending, setPending] = React.useState(false);
   const [result, setResult] = React.useState<PlatformProvisionResult | null>(null);
 
-  const market = MARKETS.find((entry) => entry.code === form.countryCode) ?? MARKETS[0];
+  const market = marketByIso(form.countryCode) ?? MARKETS[0];
   const plan = plans.find((entry) => entry.code === form.planCode) ?? null;
   const students = Number(form.studentCount) || 0;
   const years = Number(form.years) || 1;
@@ -353,8 +340,8 @@ export function ProvisionTenantWizard() {
               onChange={(event) => update("countryCode", event.target.value)}
             >
               {MARKETS.map((entry) => (
-                <NativeSelectOption key={entry.code} value={entry.code}>
-                  {entry.name} Â· {entry.nameAr}
+                <NativeSelectOption key={entry.iso} value={entry.iso}>
+                  {entry.country}
                 </NativeSelectOption>
               ))}
             </NativeSelect>
@@ -382,10 +369,10 @@ export function ProvisionTenantWizard() {
               id="school-phone"
               value={form.phone}
               onChange={(event) => update("phone", event.target.value)}
-              placeholder={`${market.dialCode} 90 000 0001`}
+              placeholder={`${market.phoneCode} 90 000 0001`}
             />
             <p className="text-xs text-muted-foreground">
-              Country calling code {market.dialCode}.
+              Country calling code {market.phoneCode}.
             </p>
           </div>
         </section>
@@ -507,7 +494,7 @@ export function ProvisionTenantWizard() {
               id="admin-phone"
               value={form.adminPhone}
               onChange={(event) => update("adminPhone", event.target.value)}
-              placeholder={`${market.dialCode} 50 000 0000`}
+              placeholder={`${market.phoneCode} 50 000 0000`}
             />
           </div>
           <div className="flex flex-col gap-1.5">
@@ -548,7 +535,7 @@ export function ProvisionTenantWizard() {
               <div className="flex items-center justify-between gap-4 py-2">
                 <dt className="text-sm text-muted-foreground">Market</dt>
                 <dd className="text-sm">
-                  {market.name} Â· {market.currency}
+                  {market.country}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4 py-2">

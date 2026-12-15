@@ -180,6 +180,7 @@ export type PlatformFinancialsOverview = {
   };
   countries: Array<{
     countryCode: string;
+    countryName: string;
     currency: string;
     rateToUsd: number;
     localIncome: number;

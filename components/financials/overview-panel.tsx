@@ -84,24 +84,25 @@ export function OverviewPanel({
         <Metric
           label="Markets with income"
           value={String(countries.filter((row) => row.localIncome > 0).length)}
-          hint={`${countries.length} currencies supported`}
+          hint={`${countries.length} countries with activity`}
         />
       </section>
 
       <section>
         <h2 className="text-sm font-semibold">Country breakdown</h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          Local income and costs per market, with the net converted to USD at the
-          current rate. A global cost is not charged to any single market.
+          Local income and costs in each market&apos;s own currency, with the net
+          converted to USD at the current rate. A market appears once money moves
+          in its currency, and a global cost is not charged to any single market.
         </p>
         <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {countries.map((country) => (
             <li key={country.countryCode} className="flex flex-col gap-1 border-t pt-3">
-              <div className="flex items-center gap-2">
+              <div className="flex items-baseline gap-2">
+                <span className="truncate text-sm font-medium">{country.countryName}</span>
                 <span className="font-mono text-xs text-muted-foreground">
-                  {country.countryCode}
+                  {country.currency}
                 </span>
-                <span className="text-xs text-muted-foreground">{country.currency}</span>
               </div>
               <p className="font-mono text-lg">
                 {LOCAL.format(country.localIncome)}
@@ -139,8 +140,11 @@ export function OverviewPanel({
             <TableBody>
               {countries.map((country) => (
                 <TableRow key={country.countryCode}>
-                  <TableCell className="font-mono text-xs">
-                    {country.countryCode}
+                  <TableCell className="text-sm">
+                    {country.countryName}
+                    <span className="ml-1.5 font-mono text-xs text-muted-foreground">
+                      {country.countryCode}
+                    </span>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
                     {country.currency}

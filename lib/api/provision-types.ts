@@ -1,11 +1,3 @@
-export type PlatformMarket = {
-  code: string;
-  name: string;
-  nameAr: string;
-  currency: string;
-  timezone: string;
-  dialCode: string;
-};
 
 export type PlatformProvisionResult = {
   tenant: {
