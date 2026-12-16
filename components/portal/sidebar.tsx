@@ -13,54 +13,63 @@ import {
   LogOut,
   Megaphone,
   Plus,
+  Ticket,
+  Handshake,
+  SlidersHorizontal,
   ScrollText,
   ShieldCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { MessageKey } from "@/lib/i18n/messages";
+import { useI18n } from "@/lib/i18n/locale-provider";
+import { LanguageToggle } from "@/components/portal/language-toggle";
 
 export type PlatformRole = "SUPER_ADMIN" | "SUPPORT";
 
-export type NavItem = { href: string; label: string; icon: typeof LayoutDashboard };
+export type NavItem = { href: string; labelKey: MessageKey; icon: typeof LayoutDashboard };
 
 export type NavSection = {
-  title: string;
+  titleKey: MessageKey;
   roles: PlatformRole[];
   items: NavItem[];
 };
 
 export const NAV_SECTIONS: NavSection[] = [
   {
-    title: "Overview",
+    titleKey: "nav.section.overview",
     roles: ["SUPER_ADMIN", "SUPPORT"],
-    items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }],
+    items: [{ href: "/dashboard", labelKey: "nav.dashboard", icon: LayoutDashboard }],
   },
   {
-    title: "Schools",
+    titleKey: "nav.section.schools",
     roles: ["SUPER_ADMIN", "SUPPORT"],
     items: [
-      { href: "/tenants", label: "School Directory", icon: Building2 },
-      { href: "/tenants/new", label: "Provision School", icon: Plus },
+      { href: "/tenants", labelKey: "nav.schoolDirectory", icon: Building2 },
+      { href: "/tenants/new", labelKey: "nav.provisionSchool", icon: Plus },
     ],
   },
   {
-    title: "Support",
+    titleKey: "nav.section.support",
     roles: ["SUPER_ADMIN", "SUPPORT"],
-    items: [{ href: "/inquiries", label: "Inquiries & Contacts", icon: Inbox }],
+    items: [{ href: "/inquiries", labelKey: "nav.inquiries", icon: Inbox }],
   },
   {
-    title: "Platform Operations",
+    titleKey: "nav.section.platformOperations",
     roles: ["SUPER_ADMIN"],
     items: [
-      { href: "/plans", label: "Plans & Subscription", icon: BadgeDollarSign },
-      { href: "/financials", label: "Financial Affairs", icon: Banknote },
-      { href: "/announcements", label: "Announcements", icon: Megaphone },
-      { href: "/audit", label: "Platform Audit Log", icon: ScrollText },
+      { href: "/plans", labelKey: "nav.plans", icon: BadgeDollarSign },
+      { href: "/financials", labelKey: "nav.financials", icon: Banknote },
+      { href: "/coupons", labelKey: "nav.coupons", icon: Ticket },
+      { href: "/partners", labelKey: "nav.partners", icon: Handshake },
+      { href: "/rollouts", labelKey: "nav.rollouts", icon: SlidersHorizontal },
+      { href: "/announcements", labelKey: "nav.announcements", icon: Megaphone },
+      { href: "/audit", labelKey: "nav.audit", icon: ScrollText },
     ],
   },
   {
-    title: "System",
+    titleKey: "nav.section.system",
     roles: ["SUPER_ADMIN", "SUPPORT"],
-    items: [{ href: "/health", label: "System Health", icon: Activity }],
+    items: [{ href: "/health", labelKey: "nav.health", icon: Activity }],
   },
 ];
 
@@ -71,13 +80,14 @@ function sectionVisible(section: NavSection, roles: PlatformRole[] | null): bool
 
 function NavLinks({ roles }: { roles: PlatformRole[] | null }) {
   const pathname = usePathname();
+  const { t } = useI18n();
 
   return (
     <>
       {NAV_SECTIONS.filter((section) => sectionVisible(section, roles)).map((section) => (
-        <div key={section.title}>
+        <div key={section.titleKey}>
           <p className="px-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-            {section.title}
+            {t(section.titleKey)}
           </p>
           <div className="mt-1 flex flex-col gap-1">
             {section.items.map((item) => {
@@ -98,7 +108,7 @@ function NavLinks({ roles }: { roles: PlatformRole[] | null }) {
                   )}
                 >
                   <Icon size={18} aria-hidden />
-                  {item.label}
+                  {t(item.labelKey)}
                 </Link>
               );
             })}
@@ -121,18 +131,23 @@ export function Sidebar() {
     }
   }, []);
 
+  const { t } = useI18n();
+
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-e bg-background p-4 md:flex print:hidden">
       <div className="flex items-center gap-2 px-2">
         <ShieldCheck size={18} className="text-muted-foreground" aria-hidden />
         <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          Platform Console
+          {t("nav.platformConsole")}
         </p>
       </div>
       <nav aria-label="Platform console" className="mt-4 flex flex-1 flex-col gap-4 overflow-y-auto">
         <NavLinks roles={roles} />
       </nav>
-      <LogoutButton />
+      <div className="flex items-center justify-between gap-2 border-t pt-3">
+        <LanguageToggle />
+        <LogoutButton />
+      </div>
     </aside>
   );
 }
@@ -147,6 +162,7 @@ export function MobileNav({ roles, onNavigate }: { roles: PlatformRole[] | null;
 
 export function LogoutButton({ className }: { className?: string }) {
   const router = useRouter();
+  const { t } = useI18n();
 
   async function logout() {
     try {
@@ -174,7 +190,7 @@ export function LogoutButton({ className }: { className?: string }) {
       )}
     >
       <LogOut size={18} aria-hidden />
-      Sign out
+      {t("common.signOut")}
     </button>
   );
 }

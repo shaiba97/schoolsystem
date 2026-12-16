@@ -127,4 +127,7 @@
   html {
     @apply font-sans;
   }
+  html[lang="ar"] {
+    font-family: var(--font-ibm-plex-arabic), "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  }
 }

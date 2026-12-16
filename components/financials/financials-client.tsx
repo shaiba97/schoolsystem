@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { ApiError, systemApiFetch } from "@/lib/api/client";
+import { useI18n } from "@/lib/i18n/locale-provider";
 import {
   type PlatformCurrencyRow,
   type PlatformExpenseRow,
@@ -33,6 +34,7 @@ const EMPTY: Bundle = {
 };
 
 export function FinancialsClient() {
+  const { t } = useI18n();
   const [tab, setTab] = React.useState<TabKey>("overview");
   const [data, setData] = React.useState<Bundle>(EMPTY);
   const [payments, setPayments] = React.useState<PlatformPaymentRow[]>([]);
@@ -69,7 +71,7 @@ export function FinancialsClient() {
       setPayments(paymentRows);
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : "The platform financials API is unreachable.",
+        err instanceof ApiError ? err.message : t("financials.loadError"),
       );
     } finally {
       setLoading(false);
@@ -92,17 +94,16 @@ export function FinancialsClient() {
       await action();
       await load();
     } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : "The change could not be saved.");
+      setActionError(err instanceof ApiError ? err.message : t("financials.saveError"));
     }
   }
 
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold tracking-tight">Financial Affairs</h1>
+        <h1 className="text-xl font-semibold tracking-tight">{t("financials.title")}</h1>
         <p className="text-sm text-muted-foreground">
-          Platform profitability, school subscriptions, exchange rates, and running
-          costs. All figures convert to USD at the current rate.
+          {t("financials.subtitle")}
         </p>
       </header>
 
@@ -114,17 +115,17 @@ export function FinancialsClient() {
 
       {error ? (
         <div className="border-t border-destructive/40 pt-4">
-          <p className="text-sm font-medium text-destructive">Financials unavailable</p>
+          <p className="text-sm font-medium text-destructive">{t("financials.unavailable")}</p>
           <p className="mt-1 text-sm text-muted-foreground">{error}</p>
         </div>
       ) : null}
 
       <Tabs value={tab} onValueChange={(value) => selectTab(String(value))}>
         <TabsList variant="line" className="w-full justify-start">
-          <TabsTrigger value="overview">P&amp;L Overview</TabsTrigger>
-          <TabsTrigger value="subscriptions">Subscriptions</TabsTrigger>
-          <TabsTrigger value="currencies">Currencies</TabsTrigger>
-          <TabsTrigger value="expenses">Expenses</TabsTrigger>
+          <TabsTrigger value="overview">{t("financials.tab.overview")}</TabsTrigger>
+          <TabsTrigger value="subscriptions">{t("financials.tab.subscriptions")}</TabsTrigger>
+          <TabsTrigger value="currencies">{t("financials.tab.currencies")}</TabsTrigger>
+          <TabsTrigger value="expenses">{t("financials.tab.expenses")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview">

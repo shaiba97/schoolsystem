@@ -40,6 +40,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { useI18n, type MessageKey } from "@/lib/i18n/locale-provider";
 
 type TabKey = "inquiries" | "contacts";
 
@@ -67,6 +68,7 @@ function StatusBadge({ status }: { status: LandingInquiry["status"] }) {
 }
 
 export function InquiriesClient() {
+  const { t } = useI18n();
   const [tab, setTab] = React.useState<TabKey>("inquiries");
   const [isSuperAdmin, setIsSuperAdmin] = React.useState(false);
 
@@ -83,9 +85,9 @@ export function InquiriesClient() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold tracking-tight">Inquiries &amp; Contacts</h1>
+        <h1 className="text-xl font-semibold tracking-tight">{t("inquiries.title")}</h1>
         <p className="text-sm text-muted-foreground">
-          The landing page intake and the per-region support contacts directory.
+          {t("inquiries.subtitle")}
         </p>
       </header>
       <TabsBar tab={tab} setTab={setTab} />
@@ -99,13 +101,14 @@ export function InquiriesClient() {
 }
 
 function TabsBar({ tab, setTab }: { tab: TabKey; setTab: (next: TabKey) => void }) {
+  const { t } = useI18n();
   return (
     <div className="flex w-fit items-center gap-1 rounded-xl border border-border bg-muted p-1">
       {(
         [
-          { key: "inquiries", label: "Landing inquiries" },
-          { key: "contacts", label: "Support contacts" },
-        ] as Array<{ key: TabKey; label: string }>
+          { key: "inquiries", labelKey: "inquiries.tab.inquiries" },
+          { key: "contacts", labelKey: "inquiries.tab.contacts" },
+        ] as Array<{ key: TabKey; labelKey: MessageKey }>
       ).map((entry) => (
         <button
           key={entry.key}
@@ -119,7 +122,7 @@ function TabsBar({ tab, setTab }: { tab: TabKey; setTab: (next: TabKey) => void 
               : "text-muted-foreground hover:text-foreground",
           )}
         >
-          {entry.label}
+          {t(entry.labelKey)}
         </button>
       ))}
     </div>
@@ -134,6 +137,7 @@ function regionOption(value: string): string {
 type InquiryFilters = { status: string; region: string; search: string };
 
 function InquiriesTab({ isSuperAdmin }: { isSuperAdmin: boolean }) {
+  const { t } = useI18n();
   const [filters, setFilters] = React.useState<InquiryFilters>({
     status: "PENDING",
     region: "",
@@ -167,7 +171,7 @@ function InquiriesTab({ isSuperAdmin }: { isSuperAdmin: boolean }) {
       setNextCursor(page.nextCursor);
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : "The inquiries API is unreachable.",
+        err instanceof ApiError ? err.message : t("inquiries.loadError"),
       );
     } finally {
       setLoading(false);
@@ -193,7 +197,7 @@ function InquiriesTab({ isSuperAdmin }: { isSuperAdmin: boolean }) {
       setRows((prev) => [...prev, ...page.items]);
       setNextCursor(page.nextCursor);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not load more inquiries.");
+      setError(err instanceof ApiError ? err.message : t("inquiries.loadMoreError"));
     } finally {
       setLoadingMore(false);
     }
@@ -212,40 +216,40 @@ function InquiriesTab({ isSuperAdmin }: { isSuperAdmin: boolean }) {
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="inquiry-status" className="text-xs text-muted-foreground">Status</Label>
+          <Label htmlFor="inquiry-status" className="text-xs text-muted-foreground">{t("inquiries.filter.status")}</Label>
           <select
             id="inquiry-status"
             value={filters.status}
             onChange={(event) => changeFilter({ status: event.target.value })}
             className={selectClasses}
           >
-            <option value="">All statuses</option>
+            <option value="">{t("inquiries.filter.allStatuses")}</option>
             {STATUSES.map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}
           </select>
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="inquiry-region" className="text-xs text-muted-foreground">Region</Label>
+          <Label htmlFor="inquiry-region" className="text-xs text-muted-foreground">{t("inquiries.filter.region")}</Label>
           <select
             id="inquiry-region"
             value={filters.region}
             onChange={(event) => changeFilter({ region: event.target.value })}
             className={selectClasses}
           >
-            <option value="">All regions</option>
+            <option value="">{t("inquiries.filter.allRegions")}</option>
             {REGIONS.map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}
           </select>
         </div>
         <div className="flex min-w-60 flex-1 flex-col gap-1.5">
-          <Label htmlFor="inquiry-search" className="text-xs text-muted-foreground">Search</Label>
+          <Label htmlFor="inquiry-search" className="text-xs text-muted-foreground">{t("inquiries.filter.search")}</Label>
           <Input
             id="inquiry-search"
             value={filters.search}
             onChange={(event) => changeFilter({ search: event.target.value })}
-            placeholder="Name, school, email, phone, text…"
+            placeholder={t("inquiries.filter.searchPlaceholder")}
             className="h-9"
           />
         </div>
@@ -259,23 +263,23 @@ function InquiriesTab({ isSuperAdmin }: { isSuperAdmin: boolean }) {
 
       {loading ? (
         <div className="flex h-40 items-center justify-center gap-2 text-sm text-muted-foreground" aria-busy="true">
-          <Loader2 className="size-4 animate-spin" aria-hidden /> Loading inquiries…
+          <Loader2 className="size-4 animate-spin" aria-hidden /> {t("inquiries.loading")}
         </div>
       ) : rows.length === 0 ? (
         <div className="rounded-xl border border-border bg-card p-10 text-center">
           <Inbox className="mx-auto size-8 text-muted-foreground" aria-hidden />
-          <p className="mt-2 text-sm text-muted-foreground">No inquiries match these filters.</p>
+          <p className="mt-2 text-sm text-muted-foreground">{t("inquiries.empty")}</p>
         </div>
       ) : (
         <div className="overflow-hidden rounded-xl border border-border">
           <table className="w-full text-sm">
             <thead className="bg-muted text-start">
               <tr>
-                <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">Received</th>
-                <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">Contact</th>
-                <th className="hidden px-4 py-2.5 text-start font-medium text-muted-foreground md:table-cell">School</th>
-                <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">Region</th>
-                <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">Status</th>
+                <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">{t("inquiries.col.received")}</th>
+                <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">{t("inquiries.col.contact")}</th>
+                <th className="hidden px-4 py-2.5 text-start font-medium text-muted-foreground md:table-cell">{t("inquiries.col.school")}</th>
+                <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">{t("inquiries.col.region")}</th>
+                <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">{t("inquiries.col.status")}</th>
               </tr>
             </thead>
             <tbody>
@@ -307,7 +311,7 @@ function InquiriesTab({ isSuperAdmin }: { isSuperAdmin: boolean }) {
       {nextCursor && !loading ? (
         <div className="text-center">
           <Button variant="outline" size="sm" disabled={loadingMore} onClick={() => void loadMore()}>
-            {loadingMore ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null} Load more
+            {loadingMore ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null} {t("inquiries.loadMore")}
           </Button>
         </div>
       ) : null}
@@ -333,6 +337,7 @@ function InquiryDetailDialog({
   onDone: () => Promise<void>;
   isSuperAdmin: boolean;
 }) {
+  const { t } = useI18n();
   const [status, setStatus] = React.useState<InquiryStatus>("PENDING");
   const [subject, setSubject] = React.useState("");
   const [saving, setSaving] = React.useState(false);
@@ -364,7 +369,7 @@ function InquiryDetailDialog({
       await onDone();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : "The change could not be saved.",
+        err instanceof ApiError ? err.message : t("inquiries.saveError"),
       );
       setSaving(false);
     }
@@ -379,7 +384,7 @@ function InquiryDetailDialog({
       await onDone();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : "The inquiry could not be deleted.",
+        err instanceof ApiError ? err.message : t("inquiries.deleteError"),
       );
       setSaving(false);
       setConfirmDelete(false);
@@ -399,11 +404,11 @@ function InquiryDetailDialog({
           <div className="flex flex-col gap-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">Email</p>
+                <p className="text-xs font-medium text-muted-foreground">{t("inquiries.field.email")}</p>
                 <p dir="ltr" className="text-sm">{row?.email}</p>
               </div>
               <div className="space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">Phone</p>
+                <p className="text-xs font-medium text-muted-foreground">{t("inquiries.field.phone")}</p>
                 <p dir="ltr" className="text-sm">{row?.phone}</p>
               </div>
             </div>
@@ -412,12 +417,12 @@ function InquiryDetailDialog({
             </div>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <StatusBadge status={row?.status ?? "PENDING"} />
-              <span>received {row ? formattedDateTime(row.createdAt) : ""}</span>
+              <span>{t("inquiries.received")} {row ? formattedDateTime(row.createdAt) : ""}</span>
               {row?.ipAddress ? <span dir="ltr">· ip {row.ipAddress}</span> : null}
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="detail-status" className="text-sm">Status</Label>
+                <Label htmlFor="detail-status" className="text-sm">{t("inquiries.field.status")}</Label>
                 <select
                   id="detail-status"
                   value={status}
@@ -430,13 +435,13 @@ function InquiryDetailDialog({
                 </select>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="detail-subject" className="text-sm">Subject</Label>
+                <Label htmlFor="detail-subject" className="text-sm">{t("inquiries.field.subject")}</Label>
                 <Input
                   id="detail-subject"
                   value={subject}
                   maxLength={200}
                   onChange={(event) => setSubject(event.target.value)}
-                  placeholder="One-line summary"
+                  placeholder={t("inquiries.subjectPlaceholder")}
                   className="h-9"
                 />
               </div>
@@ -452,12 +457,12 @@ function InquiryDetailDialog({
               onClick={() => setConfirmDelete(true)}
               className="text-destructive"
             >
-              <Trash2 className="size-4" aria-hidden /> Delete
+              <Trash2 className="size-4" aria-hidden /> {t("common.delete")}
             </Button>
             <div className="flex gap-2">
-              <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
+              <Button variant="outline" onClick={onClose} disabled={saving}>{t("common.cancel")}</Button>
               <Button onClick={() => void save()} disabled={saving || !isSuperAdmin}>
-                {saving ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null} Save
+                {saving ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null} {t("common.save")}
               </Button>
             </div>
           </DialogFooter>
@@ -466,14 +471,13 @@ function InquiryDetailDialog({
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this inquiry?</AlertDialogTitle>
+            <AlertDialogTitle>{t("inquiries.deleteTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently removes {row?.fullName}&apos;s request with it. This
-              cannot be undone.
+              {t("inquiries.deleteDesc", { name: row?.fullName ?? "" })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={saving}>Keep</AlertDialogCancel>
+            <AlertDialogCancel disabled={saving}>{t("inquiries.keep")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={(event) => {
                 event.preventDefault();
@@ -482,7 +486,7 @@ function InquiryDetailDialog({
               className="bg-destructive text-white hover:bg-destructive/90"
               disabled={saving || !isSuperAdmin}
             >
-              {saving ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null} Delete
+              {saving ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null} {t("common.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -494,6 +498,7 @@ function InquiryDetailDialog({
 type ContactFilters = { region: string; contactType: string; isActive: string };
 
 function ContactsTab({ isSuperAdmin }: { isSuperAdmin: boolean }) {
+  const { t } = useI18n();
   const [filters, setFilters] = React.useState<ContactFilters>({
     region: "",
     contactType: "",
@@ -518,7 +523,7 @@ function ContactsTab({ isSuperAdmin }: { isSuperAdmin: boolean }) {
       setRows(page.items);
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : "The support contacts API is unreachable.",
+        err instanceof ApiError ? err.message : t("inquiries.contactsLoadError"),
       );
     } finally {
       setLoading(false);
@@ -534,36 +539,36 @@ function ContactsTab({ isSuperAdmin }: { isSuperAdmin: boolean }) {
       <div className="flex flex-wrap items-end gap-3">
         <ContactFilterSelect
           id="contact-region"
-          label="Region"
+          label={t("inquiries.filter.region")}
           value={filters.region}
           onChange={(value) => setFilters((prev) => ({ ...prev, region: value }))}
           options={REGIONS.map(([value, label]) => ({ value, label }))}
-          allLabel="All regions"
+          allLabel={t("inquiries.filter.allRegions")}
         />
         <ContactFilterSelect
           id="contact-type"
-          label="Type"
+          label={t("inquiries.filter.type")}
           value={filters.contactType}
           onChange={(value) => setFilters((prev) => ({ ...prev, contactType: value }))}
           options={(Object.entries(CONTACT_TYPE_LABELS) as Array<[ContactType, string]>).map(
             ([value, label]) => ({ value, label }),
           )}
-          allLabel="Email & phone"
+          allLabel={t("inquiries.filter.emailPhone")}
         />
         <ContactFilterSelect
           id="contact-active"
-          label="State"
+          label={t("inquiries.filter.state")}
           value={filters.isActive}
           onChange={(value) => setFilters((prev) => ({ ...prev, isActive: value }))}
           options={[
             { value: "true", label: "Active" },
             { value: "false", label: "Inactive" },
           ]}
-          allLabel="Any state"
+          allLabel={t("inquiries.filter.anyState")}
         />
         <div className="ms-auto">
           <Button size="sm" disabled={!isSuperAdmin} onClick={() => setEditing("NEW")}>
-            <Plus className="size-4" aria-hidden /> Add contact
+            <Plus className="size-4" aria-hidden /> {t("inquiries.addContact")}
           </Button>
         </div>
       </div>
@@ -576,13 +581,13 @@ function ContactsTab({ isSuperAdmin }: { isSuperAdmin: boolean }) {
 
       {loading ? (
         <div className="flex h-40 items-center justify-center gap-2 text-sm text-muted-foreground" aria-busy="true">
-          <Loader2 className="size-4 animate-spin" aria-hidden /> Loading contacts…
+          <Loader2 className="size-4 animate-spin" aria-hidden /> {t("inquiries.loadingContacts")}
         </div>
       ) : rows.length === 0 ? (
         <div className="rounded-xl border border-border bg-card p-10 text-center">
           <Inbox className="mx-auto size-8 text-muted-foreground" aria-hidden />
           <p className="mt-2 text-sm text-muted-foreground">
-            No support contacts yet. Add one per region.
+            {t("inquiries.noContacts")}
           </p>
         </div>
       ) : (
@@ -590,10 +595,10 @@ function ContactsTab({ isSuperAdmin }: { isSuperAdmin: boolean }) {
           <table className="w-full text-sm">
             <thead className="bg-muted">
               <tr>
-                <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">Contact</th>
-                <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">Type</th>
-                <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">Region</th>
-                <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">State</th>
+                <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">{t("inquiries.col.contact")}</th>
+                <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">{t("inquiries.col.type")}</th>
+                <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">{t("inquiries.col.region")}</th>
+                <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">{t("inquiries.col.state")}</th>
                 <th className="px-4 py-2.5" aria-label="Actions" />
               </tr>
             </thead>
@@ -618,14 +623,14 @@ function ContactsTab({ isSuperAdmin }: { isSuperAdmin: boolean }) {
                           : "border-border bg-muted text-muted-foreground",
                       )}
                     >
-                      {row.isActive ? "Active" : "Inactive"}
+                      {row.isActive ? t("inquiries.active") : t("inquiries.inactive")}
                     </span>
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-end">
                     {isSuperAdmin ? (
                       <>
                         <Button variant="ghost" size="sm" onClick={() => setEditing(row)}>
-                          <Pencil className="size-4" aria-hidden /> Edit
+                          <Pencil className="size-4" aria-hidden /> {t("common.edit")}
                         </Button>
                         <ContactDeleteButton row={row} onDone={load} />
                       </>
@@ -680,6 +685,7 @@ function ContactFilterSelect({
 }
 
 function ContactDeleteButton({ row, onDone }: { row: SupportContactRow; onDone: () => Promise<void> }) {
+  const { t } = useI18n();
   const [open, setOpen] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -693,7 +699,7 @@ function ContactDeleteButton({ row, onDone }: { row: SupportContactRow; onDone: 
       await onDone();
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : "The contact could not be deleted.",
+        err instanceof ApiError ? err.message : t("inquiries.contactDeleteError"),
       );
       setBusy(false);
     }
@@ -712,7 +718,7 @@ function ContactDeleteButton({ row, onDone }: { row: SupportContactRow; onDone: 
       <AlertDialog open={open} onOpenChange={setOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this contact?</AlertDialogTitle>
+            <AlertDialogTitle>{t("inquiries.deleteContactTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
               <span dir="ltr">{row.contact}</span> ({regionOption(row.region)}) will no
               longer be offered as a support channel.
@@ -722,7 +728,7 @@ function ContactDeleteButton({ row, onDone }: { row: SupportContactRow; onDone: 
             ) : null}
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>Keep</AlertDialogCancel>
+            <AlertDialogCancel disabled={busy}>{t("inquiries.keep")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={(event) => {
                 event.preventDefault();
@@ -731,7 +737,7 @@ function ContactDeleteButton({ row, onDone }: { row: SupportContactRow; onDone: 
               className="bg-destructive text-white hover:bg-destructive/90"
               disabled={busy}
             >
-              {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null} Delete
+              {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null} {t("common.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -749,6 +755,7 @@ function ContactEditDialog({
   onClose: () => void;
   onDone: () => Promise<void>;
 }) {
+  const { t } = useI18n();
   const isNew = target === "NEW";
   const row = target === "NEW" || target === null ? null : target;
   const [contact, setContact] = React.useState("");
@@ -773,12 +780,12 @@ function ContactEditDialog({
 
   function validate(): boolean {
     const next: Record<string, string> = {};
-    if (!contact.trim()) next.contact = "Enter the email address or phone number.";
+    if (!contact.trim()) next.contact = t("inquiries.validation.contactRequired");
     else if (contactType === "EMAIL" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.trim()))
-      next.contact = "Enter a valid email address.";
+      next.contact = t("inquiries.validation.emailInvalid");
     else if (contactType === "PHONE" && !/^\+?[0-9][0-9\s-]{6,29}$/.test(contact.trim()))
-      next.contact = "Enter a valid phone number, e.g. +249 512 345 678.";
-    if (!region) next.region = "Choose the target region.";
+      next.contact = t("inquiries.validation.phoneInvalid");
+    if (!region) next.region = t("inquiries.validation.regionRequired");
     setFieldErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -808,7 +815,7 @@ function ContactEditDialog({
       onClose();
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : "The contact could not be saved.",
+        err instanceof ApiError ? err.message : t("inquiries.contactSaveError"),
       );
     } finally {
       setSaving(false);
@@ -819,14 +826,14 @@ function ContactEditDialog({
     <Dialog open={Boolean(target)} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{isNew ? "Add support contact" : "Edit support contact"}</DialogTitle>
+          <DialogTitle>{isNew ? t("inquiries.addContactTitle") : t("inquiries.editContactTitle")}</DialogTitle>
           <DialogDescription>
-            One email address or phone number per region.
+            {t("inquiries.contactOnePerRegion")}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4">
           <div className="space-y-1.5">
-            <Label htmlFor="contact-value" className="text-sm">Contact</Label>
+            <Label htmlFor="contact-value" className="text-sm">{t("inquiries.field.contact")}</Label>
             <Input
               id="contact-value"
               dir="ltr"
@@ -843,7 +850,7 @@ function ContactEditDialog({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="contact-type" className="text-sm">Type</Label>
+              <Label htmlFor="contact-type" className="text-sm">{t("inquiries.field.type")}</Label>
               <select
                 id="contact-type"
                 value={contactType}
@@ -862,7 +869,7 @@ function ContactEditDialog({
               </select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="contact-region-edit" className="text-sm">Region</Label>
+              <Label htmlFor="contact-region-edit" className="text-sm">{t("inquiries.field.region")}</Label>
               <select
                 id="contact-region-edit"
                 value={region}
@@ -887,15 +894,15 @@ function ContactEditDialog({
                 onChange={(event) => setIsActive(event.target.checked)}
                 className="size-4 rounded"
               />
-              Active support channel
+              {t("inquiries.activeChannel")}
             </label>
           ) : null}
           {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button variant="outline" onClick={onClose} disabled={saving}>{t("common.cancel")}</Button>
           <Button onClick={() => void save()} disabled={saving}>
-            {saving ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null} Save
+            {saving ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null} {t("common.save")}
           </Button>
         </DialogFooter>
       </DialogContent>

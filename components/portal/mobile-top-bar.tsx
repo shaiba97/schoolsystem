@@ -4,9 +4,12 @@ import * as React from "react";
 import { usePathname } from "next/navigation";
 import { Menu, ShieldCheck, X } from "lucide-react";
 import { MobileNav, type PlatformRole } from "@/components/portal/sidebar";
+import { useI18n } from "@/lib/i18n/locale-provider";
+import { LanguageToggle } from "@/components/portal/language-toggle";
 
 export function MobileTopBar() {
   const pathname = usePathname();
+  const { t } = useI18n();
   const [open, setOpen] = React.useState(false);
   const [roles, setRoles] = React.useState<PlatformRole[] | null>(null);
 
@@ -37,8 +40,9 @@ export function MobileTopBar() {
         </button>
         <ShieldCheck size={20} className="shrink-0 text-muted-foreground" aria-hidden />
         <p className="min-w-0 flex-1 truncate text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          Platform Console
+          {t("nav.platformConsole")}
         </p>
+        <LanguageToggle />
       </div>
       {open && (
         <nav

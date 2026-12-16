@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { ApiError, systemApiFetch } from "@/lib/api/client";
+import { useI18n } from "@/lib/i18n/locale-provider";
 import type { PlatformAuditList } from "@/lib/api/platform-types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -113,6 +114,7 @@ function describeChange(entry: {
 }
 
 export function AuditLogClient() {
+  const { t } = useI18n();
   const [action, setAction] = React.useState("");
   const [appliedAction, setAppliedAction] = React.useState("");
   const [page, setPage] = React.useState(1);
@@ -142,7 +144,7 @@ export function AuditLogClient() {
         if (cancelled) return;
         setData(null);
         setError(
-          err instanceof ApiError ? err.message : "Could not load the platform audit log.",
+          err instanceof ApiError ? err.message : t("audit.loadError"),
         );
       } finally {
         if (!cancelled) setLoading(false);
@@ -170,10 +172,9 @@ export function AuditLogClient() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold tracking-tight">Platform audit log</h1>
+        <h1 className="text-xl font-semibold tracking-tight">{t("audit.title")}</h1>
         <p className="text-sm text-muted-foreground">
-          Every cross-tenant action taken from this console, with actor, school, and
-          before/after values.
+          {t("audit.subtitle")}
         </p>
       </header>
 
@@ -187,17 +188,17 @@ export function AuditLogClient() {
       >
         <div className="sm:max-w-xs sm:flex-1">
           <label htmlFor="audit-action" className="sr-only">
-            Filter by action
+            {t("audit.filterLabel")}
           </label>
           <Input
             id="audit-action"
             value={action}
             onChange={(event) => setAction(event.target.value)}
-            placeholder="Filter by action, e.g. status or payment"
+            placeholder={t("audit.filterPlaceholder")}
           />
         </div>
         <Button type="submit" variant="outline" size="sm">
-          Apply
+          {t("audit.apply")}
         </Button>
         {appliedAction ? (
           <Button
@@ -210,7 +211,7 @@ export function AuditLogClient() {
               setPage(1);
             }}
           >
-            Clear
+            {t("audit.clear")}
           </Button>
         ) : null}
       </form>
@@ -231,9 +232,9 @@ export function AuditLogClient() {
 
       {!error && data && data.items.length === 0 ? (
         <div className="flex flex-col items-start gap-2 border-t pt-8">
-          <p className="text-sm font-medium">No platform actions recorded</p>
+          <p className="text-sm font-medium">{t("audit.emptyTitle")}</p>
           <p className="text-sm text-muted-foreground">
-            Actions taken from this console appear here as soon as they happen.
+            {t("audit.emptyHint")}
           </p>
         </div>
       ) : null}
@@ -244,11 +245,11 @@ export function AuditLogClient() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>When</TableHead>
-                  <TableHead>Actor</TableHead>
-                  <TableHead>Action</TableHead>
-                  <TableHead>School</TableHead>
-                  <TableHead>Change</TableHead>
+                  <TableHead>{t("audit.col.when")}</TableHead>
+                  <TableHead>{t("audit.col.actor")}</TableHead>
+                  <TableHead>{t("audit.col.action")}</TableHead>
+                  <TableHead>{t("audit.col.school")}</TableHead>
+                  <TableHead>{t("audit.col.change")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -258,7 +259,7 @@ export function AuditLogClient() {
                       {formatTimestamp(entry.createdAt)}
                     </TableCell>
                     <TableCell className="text-sm">
-                      {entry.actorName ?? "System"}
+                      {entry.actorName ?? t("audit.system")}
                     </TableCell>
                     <TableCell className="text-sm">
                       {ACTION_LABELS[entry.action] ?? entry.action}
@@ -277,7 +278,7 @@ export function AuditLogClient() {
 
           <div className="flex items-center justify-between border-t pt-3 text-sm">
             <p className="text-muted-foreground">
-              {data.total} entries, page {data.page} of {data.pageCount}
+              {data.total} {t("audit.entries")}, {t("common.pageOf", { page: data.page, totalPages: data.pageCount })}
             </p>
             <div className="flex gap-2">
               <Button
@@ -287,7 +288,7 @@ export function AuditLogClient() {
                 disabled={data.page <= 1 || loading}
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
               >
-                Previous
+                {t("common.previous")}
               </Button>
               <Button
                 type="button"
@@ -296,7 +297,7 @@ export function AuditLogClient() {
                 disabled={data.page >= data.pageCount || loading}
                 onClick={() => setPage((current) => current + 1)}
               >
-                Next
+                {t("common.next")}
               </Button>
             </div>
           </div>

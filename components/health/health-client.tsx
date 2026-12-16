@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Activity, Database, HardDrive, Radio, RefreshCw } from "lucide-react";
 import { ApiError, systemApiFetch } from "@/lib/api/client";
+import { useI18n } from "@/lib/i18n/locale-provider";
 import type { PlatformHealthReport } from "@/lib/api/health-types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -57,6 +58,7 @@ function Panel({
 }
 
 export function HealthClient() {
+  const { t } = useI18n();
   const [report, setReport] = React.useState<PlatformHealthReport | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [refreshing, setRefreshing] = React.useState(false);
@@ -73,7 +75,7 @@ export function HealthClient() {
       setReport(result);
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : "The health endpoint is unreachable.",
+        err instanceof ApiError ? err.message : t("health.loadError"),
       );
     } finally {
       setLoading(false);
@@ -100,17 +102,17 @@ export function HealthClient() {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-semibold tracking-tight">System health</h1>
+            <h1 className="text-xl font-semibold tracking-tight">{t("health.title")}</h1>
             {report ? (
               <Badge variant={report.status === "ok" ? "default" : "destructive"}>
-                {report.status === "ok" ? "All systems go" : "Degraded"}
+                {report.status === "ok" ? t("health.allSystemsGo") : t("health.degraded")}
               </Badge>
             ) : null}
           </div>
           <p className="text-sm text-muted-foreground">
             {report
-              ? `Checked ${new Date(report.checkedAt).toISOString().replace("T", " ").slice(0, 19)} · up ${formatUptime(report.uptimeSeconds)}`
-              : "No report yet."}
+              ? `${t("health.checked")} ${new Date(report.checkedAt).toISOString().replace("T", " ").slice(0, 19)} · ${t("health.up")} ${formatUptime(report.uptimeSeconds)}`
+              : t("health.noReport")}
           </p>
         </div>
         <Button
@@ -121,7 +123,7 @@ export function HealthClient() {
           onClick={() => void load(true)}
         >
           <RefreshCw size={14} aria-hidden />
-          {refreshing ? "Refreshing…" : "Refresh"}
+          {refreshing ? t("health.refreshing") : t("health.refresh")}
         </Button>
       </header>
 
@@ -172,7 +174,7 @@ export function HealthClient() {
             </div>
           </div>
 
-          <Panel icon={Database} title="Data">
+          <Panel icon={Database} title={t("health.panel.data")}>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -240,7 +242,7 @@ export function HealthClient() {
           </Panel>
 
           <div className="grid gap-6 md:grid-cols-2">
-            <Panel icon={Activity} title="Runtime">
+            <Panel icon={Activity} title={t("health.panel.runtime")}>
               <dl className="divide-y border-t">
                 <div className="flex items-center justify-between py-2">
                   <dt className="text-sm text-muted-foreground">Node</dt>
@@ -267,7 +269,7 @@ export function HealthClient() {
               </dl>
             </Panel>
 
-            <Panel icon={HardDrive} title="Storage">
+            <Panel icon={HardDrive} title={t("health.panel.storage")}>
               <dl className="divide-y border-t">
                 <div className="flex items-center justify-between py-2">
                   <dt className="text-sm text-muted-foreground">Root</dt>
@@ -295,7 +297,7 @@ export function HealthClient() {
 
           <p className="flex items-center gap-2 text-xs text-muted-foreground">
             <Radio size={12} aria-hidden />
-            A liveness probe is available without a token at GET /api/health.
+            {t("health.liveness")}
           </p>
         </>
       ) : null}

@@ -3,6 +3,9 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
+import { useI18n } from "@/lib/i18n/locale-provider";
+import type { MessageKey } from "@/lib/i18n/messages";
+import { LanguageToggle } from "@/components/portal/language-toggle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -14,7 +17,11 @@ type LoginResult =
   | { ok: true; role: PlatformRole }
   | { ok: false; message: string };
 
-async function postLogin(email: string, password: string): Promise<LoginResult> {
+async function postLogin(
+  email: string,
+  password: string,
+  t: (key: MessageKey) => string,
+): Promise<LoginResult> {
   const response = await fetch("/api/session/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -35,12 +42,13 @@ async function postLogin(email: string, password: string): Promise<LoginResult> 
   const message =
     typeof data === "object" && data && "message" in data
       ? String((data as { message: unknown }).message)
-      : "Sign in failed";
+      : t("login.failed");
   return { ok: false, message };
 }
 
 export function LoginClient() {
   const router = useRouter();
+  const { t } = useI18n();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [pending, setPending] = React.useState(false);
@@ -50,7 +58,7 @@ export function LoginClient() {
     setPending(true);
     setError("");
     try {
-      const result = await postLogin(email.trim(), password);
+      const result = await postLogin(email.trim(), password, t);
       if (!result.ok) {
         setError(result.message);
         return;
@@ -58,7 +66,7 @@ export function LoginClient() {
       router.push("/dashboard");
       router.refresh();
     } catch {
-      setError("Platform console is unavailable — try again");
+      setError(t("login.unavailable"));
     } finally {
       setPending(false);
     }
@@ -67,7 +75,7 @@ export function LoginClient() {
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!email.trim() || !password) {
-      setError("Email and password are required.");
+      setError(t("login.validationRequired"));
       return;
     }
     void submit();
@@ -75,23 +83,26 @@ export function LoginClient() {
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-6 p-4">
+      <div className="flex justify-end">
+        <LanguageToggle />
+      </div>
       <div className="flex flex-col items-center gap-2 text-center">
         <span className="inline-flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
           <ShieldCheck size={20} aria-hidden />
         </span>
-        <h1 className="text-lg font-semibold tracking-tight">Platform Console</h1>
+        <h1 className="text-lg font-semibold tracking-tight">{t("login.platformConsole")}</h1>
         <p className="text-sm text-muted-foreground">
-          Provider access to schools, licensing, and support.
+          {t("login.providerAccess")}
         </p>
       </div>
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Administrator sign in</CardTitle>
+          <CardTitle className="text-base">{t("login.adminSignIn")}</CardTitle>
         </CardHeader>
         <CardContent>
           <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="login-email">Email</Label>
+              <Label htmlFor="login-email">{t("login.emailRequired")}</Label>
               <Input
                 id="login-email"
                 type="email"
@@ -103,7 +114,7 @@ export function LoginClient() {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="login-password">Password</Label>
+              <Label htmlFor="login-password">{t("login.passwordRequired")}</Label>
               <Input
                 id="login-password"
                 type="password"
@@ -123,10 +134,10 @@ export function LoginClient() {
               className="w-full"
               disabled={pending || !email.trim() || !password}
             >
-              {pending ? "Signing in…" : "Sign in"}
+              {pending ? t("login.signingInDots") : t("login.signIn")}
             </Button>
             <p className="text-center text-xs text-muted-foreground">
-              Platform administrators only — school staff use their own portal.
+              {t("login.adminsOnly")}
             </p>
           </form>
         </CardContent>

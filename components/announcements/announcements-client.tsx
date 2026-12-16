@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import { ApiError, systemApiFetch } from "@/lib/api/client";
+import { useI18n } from "@/lib/i18n/locale-provider";
+import type { MessageKey } from "@/lib/i18n/messages";
 import type { PlatformAnnouncement } from "@/lib/api/platform-types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,10 +12,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 
-const SEVERITIES: Array<{ value: "INFO" | "WARNING" | "CRITICAL"; label: string }> = [
-  { value: "INFO", label: "Info" },
-  { value: "WARNING", label: "Warning" },
-  { value: "CRITICAL", label: "Critical" },
+const SEVERITIES: Array<{ value: "INFO" | "WARNING" | "CRITICAL"; labelKey: MessageKey }> = [
+  { value: "INFO", labelKey: "announcements.severity.info" },
+  { value: "WARNING", labelKey: "announcements.severity.warning" },
+  { value: "CRITICAL", labelKey: "announcements.severity.critical" },
 ];
 
 const SEVERITY_VARIANT: Record<
@@ -26,6 +28,7 @@ const SEVERITY_VARIANT: Record<
 };
 
 export function AnnouncementsClient() {
+  const { t } = useI18n();
   const [rows, setRows] = React.useState<PlatformAnnouncement[] | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -63,7 +66,7 @@ export function AnnouncementsClient() {
         if (cancelled) return;
         setRows(null);
         setError(
-          err instanceof ApiError ? err.message : "Could not load announcements.",
+          err instanceof ApiError ? err.message : t("announcements.loadError"),
         );
       } finally {
         if (!cancelled) setLoading(false);
@@ -93,7 +96,7 @@ export function AnnouncementsClient() {
       );
       setRows(refreshed);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "The announcement was not published.");
+      setError(err instanceof ApiError ? err.message : t("announcements.publishError"));
     } finally {
       setPending(null);
     }
@@ -112,7 +115,7 @@ export function AnnouncementsClient() {
       );
       setRows(refreshed);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "The change could not be saved.");
+      setError(err instanceof ApiError ? err.message : t("announcements.saveError"));
     } finally {
       setPending(null);
     }
@@ -121,10 +124,9 @@ export function AnnouncementsClient() {
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold tracking-tight">Announcements</h1>
+        <h1 className="text-xl font-semibold tracking-tight">{t("announcements.title")}</h1>
         <p className="text-sm text-muted-foreground">
-          Platform-wide notices published for every school. Delivery into school portals
-          is a separate step.
+          {t("announcements.subtitle")}
         </p>
       </header>
 
@@ -136,10 +138,10 @@ export function AnnouncementsClient() {
 
       {isSuperAdmin ? (
         <section className="border-t pt-4">
-          <h2 className="text-sm font-semibold">Publish an announcement</h2>
+          <h2 className="text-sm font-semibold">{t("announcements.publishTitle")}</h2>
           <div className="mt-3 flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="announcement-title">Title</Label>
+              <Label htmlFor="announcement-title">{t("announcements.field.title")}</Label>
               <Input
                 id="announcement-title"
                 value={title}
@@ -149,7 +151,7 @@ export function AnnouncementsClient() {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="announcement-body">Message</Label>
+              <Label htmlFor="announcement-body">{t("announcements.field.message")}</Label>
               <Textarea
                 id="announcement-body"
                 value={body}
@@ -159,7 +161,7 @@ export function AnnouncementsClient() {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="announcement-severity">Severity</Label>
+              <Label htmlFor="announcement-severity">{t("announcements.field.severity")}</Label>
               <select
                 id="announcement-severity"
                 value={severity}
@@ -170,7 +172,7 @@ export function AnnouncementsClient() {
               >
                 {SEVERITIES.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.labelKey)}
                   </option>
                 ))}
               </select>
@@ -183,19 +185,19 @@ export function AnnouncementsClient() {
                 }
                 onClick={() => void publish()}
               >
-                {pending === "create" ? "Publishing…" : "Publish"}
+                {pending === "create" ? t("announcements.publishing") : t("announcements.publish")}
               </Button>
             </div>
           </div>
         </section>
       ) : (
         <p className="border-t pt-4 text-xs text-muted-foreground">
-          Support accounts can read announcements but not publish them.
+          {t("announcements.readOnly")}
         </p>
       )}
 
       <section>
-        <h2 className="text-sm font-semibold">Published announcements</h2>
+        <h2 className="text-sm font-semibold">{t("announcements.publishedTitle")}</h2>
         {loading && !rows ? (
           <div className="mt-3 flex flex-col gap-2" aria-busy="true">
             {Array.from({ length: 3 }).map((_, index) => (
@@ -206,7 +208,7 @@ export function AnnouncementsClient() {
 
         {rows && rows.length === 0 ? (
           <p className="mt-3 text-sm text-muted-foreground">
-            No announcements have been published yet.
+            {t("announcements.none")}
           </p>
         ) : null}
 
@@ -217,7 +219,7 @@ export function AnnouncementsClient() {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-medium">{row.title}</span>
                   <Badge variant={SEVERITY_VARIANT[row.severity]}>{row.severity}</Badge>
-                  {!row.isActive ? <Badge variant="outline">withdrawn</Badge> : null}
+                  {!row.isActive ? <Badge variant="outline">{t("announcements.withdrawn")}</Badge> : null}
                   <span className="ml-auto font-mono text-xs text-muted-foreground">
                     {new Date(row.publishedAt).toISOString().slice(0, 10)}
                   </span>
@@ -225,11 +227,11 @@ export function AnnouncementsClient() {
                 <p className="max-w-[70ch] text-sm text-muted-foreground">{row.body}</p>
                 <div className="flex items-center gap-3">
                   <span className="text-xs text-muted-foreground">
-                    {row.author ?? "Platform"}
+                    {row.author ?? t("announcements.platform")}
                   </span>
                   {isSuperAdmin ? (
                     <label className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
-                      {row.isActive ? "Published" : "Withdrawn"}
+                      {row.isActive ? t("announcements.published") : t("announcements.withdrawn")}
                       <Switch
                         checked={row.isActive}
                         disabled={pending === row.id}

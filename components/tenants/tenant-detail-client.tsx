@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { ApiError, systemApiFetch } from "@/lib/api/client";
+import { useI18n } from "@/lib/i18n/locale-provider";
 import {
   PORTAL_MODULES,
   type PlatformTenantDetail,
@@ -59,6 +60,7 @@ export function TenantDetailClient({
   initialTab: TabKey;
 }) {
   const router = useRouter();
+  const { t } = useI18n();
   const [tenant, setTenant] = React.useState(initialTenant);
   const [tab, setTab] = React.useState<TabKey>(initialTab);
   const [error, setError] = React.useState<string | null>(null);
@@ -88,7 +90,7 @@ export function TenantDetailClient({
     try {
       await action();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "The change could not be saved.");
+      setError(err instanceof ApiError ? err.message : t("tenantDetail.saveError"));
     } finally {
       setPending(null);
     }
@@ -161,7 +163,7 @@ export function TenantDetailClient({
           </p>
         ) : null}
         <p className="text-sm text-muted-foreground">
-          {tenant.slug} · created {formatDate(tenant.createdAt)}
+          {tenant.slug} ·           {t("tenantDetail.created")} {formatDate(tenant.createdAt)}
         </p>
         {isSuperAdmin ? (
           <div className="flex flex-wrap gap-2">
@@ -173,7 +175,7 @@ export function TenantDetailClient({
                 disabled={pending === "status"}
                 onClick={() => void changeStatus("SUSPENDED")}
               >
-                Suspend school
+                {t("tenantDetail.suspend")}
               </Button>
             ) : null}
             {tenant.status === "SUSPENDED" ? (
@@ -184,7 +186,7 @@ export function TenantDetailClient({
                 disabled={pending === "status"}
                 onClick={() => void changeStatus("ACTIVE")}
               >
-                Reactivate school
+                {t("tenantDetail.reactivate")}
               </Button>
             ) : null}
             {tenant.status === "ARCHIVED" ? (
@@ -195,7 +197,7 @@ export function TenantDetailClient({
                 disabled={pending === "status"}
                 onClick={() => void restoreSchool()}
               >
-                Restore school
+                {t("tenantDetail.restore")}
               </Button>
             ) : null}
             {tenant.status !== "ARCHIVED" ? (
@@ -206,13 +208,13 @@ export function TenantDetailClient({
                 disabled={pending === "status"}
                 onClick={() => void changeStatus("ARCHIVED")}
               >
-                Archive school
+                {t("tenantDetail.archive")}
               </Button>
             ) : null}
           </div>
         ) : (
           <p className="text-xs text-muted-foreground">
-            Support accounts have read-only access to school settings.
+            {t("tenantDetail.readOnly")}
           </p>
         )}
       </header>
@@ -225,30 +227,30 @@ export function TenantDetailClient({
 
       <Tabs value={tab} onValueChange={(value) => selectTab(String(value))}>
         <TabsList variant="line" className="w-full justify-start">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="modules">Modules</TabsTrigger>
-          <TabsTrigger value="billing">Billing</TabsTrigger>
-          <TabsTrigger value="data">Feature flags</TabsTrigger>
+          <TabsTrigger value="overview">{t("tenantDetail.tab.overview")}</TabsTrigger>
+          <TabsTrigger value="modules">{t("tenantDetail.tab.modules")}</TabsTrigger>
+          <TabsTrigger value="billing">{t("tenantDetail.tab.billing")}</TabsTrigger>
+          <TabsTrigger value="data">{t("tenantDetail.tab.flags")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview">
           <div className="grid gap-8 pt-4 md:grid-cols-2">
             <dl className="divide-y border-t">
-              <Field label="Contact email" value={tenant.email ?? "—"} />
-              <Field label="Phone" value={tenant.phone ?? "—"} />
-              <Field label="Country" value={tenant.countryCode ?? "—"} />
-              <Field label="Currency" value={tenant.currencyCode} />
-              <Field label="Timezone" value={tenant.timezone} />
-              <Field label="Weekend days" value={tenant.weekendDays.join(", ")} />
+              <Field label={t("tenantDetail.field.email")} value={tenant.email ?? "—"} />
+              <Field label={t("tenantDetail.field.phone")} value={tenant.phone ?? "—"} />
+              <Field label={t("tenantDetail.field.country")} value={tenant.countryCode ?? "—"} />
+              <Field label={t("tenantDetail.field.currency")} value={tenant.currencyCode} />
+              <Field label={t("tenantDetail.field.timezone")} value={tenant.timezone} />
+              <Field label={t("tenantDetail.field.weekend")} value={tenant.weekendDays.join(", ")} />
             </dl>
             <div>
-              <p className="text-sm font-semibold">Usage</p>
+              <p className="text-sm font-semibold">{t("tenantDetail.usage")}</p>
               <dl className="mt-2 divide-y border-t">
-                <Field label="Staff accounts" value={tenant.counts.users} />
-                <Field label="Students" value={tenant.counts.students} />
-                <Field label="Teachers" value={tenant.counts.teachers} />
+                <Field label={t("tenantDetail.field.staff")} value={tenant.counts.users} />
+                <Field label={t("tenantDetail.field.students")} value={tenant.counts.students} />
+                <Field label={t("tenantDetail.field.teachers")} value={tenant.counts.teachers} />
                 <Field
-                  label="Enabled portals"
+                  label={t("tenantDetail.field.enabledPortals")}
                   value={tenant.modules.filter((row) => row.enabled).length}
                 />
               </dl>
@@ -256,10 +258,10 @@ export function TenantDetailClient({
           </div>
 
           <div className="mt-8">
-            <p className="text-sm font-semibold">Recent platform activity</p>
+            <p className="text-sm font-semibold">{t("tenantDetail.recentActivity")}</p>
             {tenant.recentActivity.length === 0 ? (
               <p className="mt-2 text-sm text-muted-foreground">
-                No platform actions have been recorded for this school yet.
+                {t("tenantDetail.noActivity")}
               </p>
             ) : (
               <ul className="mt-2 divide-y border-t">
@@ -281,8 +283,7 @@ export function TenantDetailClient({
 
         <TabsContent value="modules">
           <p className="pt-4 text-sm text-muted-foreground">
-            Portals a school can reach. Turning one off hides it from that school&apos;s
-            navigation.
+            {t("tenantDetail.modulesHint")}
           </p>
           <ul className="mt-4 divide-y border-t">
             {PORTAL_MODULES.map((module) => {
@@ -293,7 +294,7 @@ export function TenantDetailClient({
                   <div>
                     <p className="text-sm font-medium">{module.toLowerCase()}</p>
                     <p className="text-xs text-muted-foreground">
-                      {enabled ? "Enabled" : "Disabled"}
+                      {enabled ? t("tenantDetail.enabled") : t("tenantDetail.disabled")}
                     </p>
                   </div>
                   <Switch
@@ -310,9 +311,9 @@ export function TenantDetailClient({
 
         <TabsContent value="billing">
           <div className="pt-4">
-            <p className="text-sm font-semibold">Licenses</p>
+            <p className="text-sm font-semibold">{t("tenantDetail.licenses")}</p>
             {tenant.licenses.length === 0 ? (
-              <p className="mt-2 text-sm text-muted-foreground">No license issued yet.</p>
+              <p className="mt-2 text-sm text-muted-foreground">{t("tenantDetail.noLicense")}</p>
             ) : (
               <ul className="mt-2 divide-y border-t">
                 {tenant.licenses.map((license) => (
@@ -334,9 +335,9 @@ export function TenantDetailClient({
           </div>
 
           <div className="mt-8">
-            <p className="text-sm font-semibold">Invoices</p>
+            <p className="text-sm font-semibold">{t("tenantDetail.invoices")}</p>
             {tenant.invoices.length === 0 ? (
-              <p className="mt-2 text-sm text-muted-foreground">No invoices raised yet.</p>
+              <p className="mt-2 text-sm text-muted-foreground">{t("tenantDetail.noInvoices")}</p>
             ) : (
               <ul className="mt-2 divide-y border-t">
                 {tenant.invoices.map((invoice) => (
@@ -358,10 +359,10 @@ export function TenantDetailClient({
 
         <TabsContent value="data">
           <p className="pt-4 text-sm text-muted-foreground">
-            Optional platform capabilities this school has switched on.
+            {t("tenantDetail.flagsHint")}
           </p>
           {tenant.featureFlags.length === 0 ? (
-            <p className="mt-4 text-sm text-muted-foreground">No feature flags set.</p>
+            <p className="mt-4 text-sm text-muted-foreground">{t("tenantDetail.noFlags")}</p>
           ) : (
             <ul className="mt-4 divide-y border-t">
               {tenant.featureFlags.map((flag) => (
@@ -369,7 +370,7 @@ export function TenantDetailClient({
                   <div>
                     <p className="font-mono text-sm">{flag.key}</p>
                     <p className="text-xs text-muted-foreground">
-                      {flag.enabled ? "Enabled" : "Disabled"}
+                      {flag.enabled ? t("tenantDetail.enabled") : t("tenantDetail.disabled")}
                     </p>
                   </div>
                   <Switch

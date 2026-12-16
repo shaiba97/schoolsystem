@@ -4,6 +4,8 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, CircleCheck } from "lucide-react";
 import { ApiError, systemApiFetch } from "@/lib/api/client";
+import { useI18n } from "@/lib/i18n/locale-provider";
+import type { MessageKey } from "@/lib/i18n/messages";
 import type { PlatformTier } from "@/lib/api/plan-types";
 import { monthlyEquivalent, termTotal } from "@/lib/api/plan-types";
 import { MARKETS, marketByIso } from "@/lib/api/markets";
@@ -17,10 +19,10 @@ import {
 } from "@/components/ui/native-select";
 
 const STEPS = [
-  { key: "school", label: "School" },
-  { key: "plan", label: "Plan" },
-  { key: "admin", label: "Administrator" },
-  { key: "review", label: "Review" },
+  { key: "school", labelKey: "wizard.step.school" },
+  { key: "plan", labelKey: "wizard.step.plan" },
+  { key: "admin", labelKey: "wizard.step.admin" },
+  { key: "review", labelKey: "wizard.step.review" },
 ] as const;
 
 
@@ -73,6 +75,7 @@ const EMPTY: FormState = {
 
 export function ProvisionTenantWizard() {
   const router = useRouter();
+  const { t } = useI18n();
   const [step, setStep] = React.useState(0);
   const [form, setForm] = React.useState<FormState>(EMPTY);
   const [plans, setPlans] = React.useState<PlatformTier[]>([]);
@@ -119,18 +122,18 @@ export function ProvisionTenantWizard() {
 
   const stepErrors = React.useMemo(() => {
     const errors: Record<number, string> = {};
-    if (form.name.trim().length < 2) errors[0] = "Enter the school's name.";
-    if (form.adminName.trim().length < 3) errors[2] = "Enter the administrator's name.";
+    if (form.name.trim().length < 2) errors[0] = t("wizard.validation.schoolName");
+    if (form.adminName.trim().length < 3) errors[2] = t("wizard.validation.adminName");
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.adminEmail.trim()))
-      errors[2] = "Enter a valid administrator email.";
+      errors[2] = t("wizard.validation.adminEmail");
     if (form.adminPassword !== form.adminPassword.trim())
-      errors[2] = "The password cannot start or end with spaces.";
+      errors[2] = t("wizard.validation.passwordSpaces");
     if (
       form.adminPassword.length < 8 ||
       !/[A-Za-z]/.test(form.adminPassword) ||
       !/\d/.test(form.adminPassword)
     )
-      errors[2] = "Use at least 8 characters with a letter and a number.";
+      errors[2] = t("wizard.validation.passwordWeak");
     return errors;
   }, [form]);
 
@@ -163,7 +166,7 @@ export function ProvisionTenantWizard() {
       setError(
         err instanceof ApiError
           ? err.message
-          : "The school could not be provisioned.",
+          : t("wizard.provisionError"),
       );
     } finally {
       setPending(false);
@@ -175,30 +178,30 @@ export function ProvisionTenantWizard() {
       <div className="flex flex-col gap-6">
         <div className="flex items-center gap-2">
           <CircleCheck size={20} className="text-primary" aria-hidden />
-          <h1 className="text-xl font-semibold tracking-tight">School provisioned</h1>
+          <h1 className="text-xl font-semibold tracking-tight">{t("wizard.result.title")}</h1>
         </div>
         <dl className="divide-y border-t">
           <div className="flex items-center justify-between py-2">
-            <dt className="text-sm text-muted-foreground">School</dt>
+            <dt className="text-sm text-muted-foreground">{t("wizard.result.school")}</dt>
             <dd className="text-sm">{result.tenant.name}</dd>
           </div>
           {result.tenant.nameAr ? (
             <div className="flex items-center justify-between py-2">
-              <dt className="text-sm text-muted-foreground">Name in Arabic</dt>
+              <dt className="text-sm text-muted-foreground">{t("wizard.result.nameAr")}</dt>
               <dd className="text-sm" dir="rtl">
                 {result.tenant.nameAr}
               </dd>
             </div>
           ) : null}
           <div className="flex items-center justify-between py-2">
-            <dt className="text-sm text-muted-foreground">Market</dt>
+                            <dt className="text-sm text-muted-foreground">{t("wizard.field.market")}</dt>
             <dd className="text-sm">
               {result.tenant.countryCode} Â· {result.tenant.currencyCode} Â·{" "}
               {result.tenant.timezone}
             </dd>
           </div>
           <div className="flex items-center justify-between py-2">
-            <dt className="text-sm text-muted-foreground">Administrator</dt>
+            <dt className="text-sm text-muted-foreground">{t("wizard.result.admin")}</dt>
             <dd className="text-sm">
               {result.admin.email}
               {result.admin.staffNumber ? (
@@ -209,14 +212,14 @@ export function ProvisionTenantWizard() {
             </dd>
           </div>
           <div className="flex items-center justify-between py-2">
-            <dt className="text-sm text-muted-foreground">Portals enabled</dt>
+            <dt className="text-sm text-muted-foreground">{t("wizard.result.portals")}</dt>
             <dd className="font-mono text-sm">{result.modules.length}</dd>
           </div>
           {result.license ? (
             <div className="flex items-center justify-between py-2">
-              <dt className="text-sm text-muted-foreground">Term</dt>
+              <dt className="text-sm text-muted-foreground">{t("wizard.result.term")}</dt>
               <dd className="font-mono text-sm">
-                {result.license.years} {result.license.years === 1 ? "year" : "years"}
+                {result.license.years} {result.license.years === 1 ? t("wizard.year") : t("wizard.years")}
                 <span className="ml-2 text-xs text-muted-foreground">
                   {result.license.studentCount} students
                 </span>
@@ -225,7 +228,7 @@ export function ProvisionTenantWizard() {
           ) : null}
           {result.license ? (
             <div className="flex items-center justify-between py-2">
-              <dt className="text-sm text-muted-foreground">Due for the term</dt>
+              <dt className="text-sm text-muted-foreground">{t("wizard.result.due")}</dt>
               <dd className="font-mono text-sm">
                 {USD.format(result.license.termTotalUsd)}
                 <span className="ml-2 text-xs text-muted-foreground">
@@ -235,13 +238,12 @@ export function ProvisionTenantWizard() {
             </div>
           ) : null}
         </dl>
-        <p className="text-sm text-muted-foreground">
-          The administrator can sign in to the admin portal with the password you
-          just set. Share it once, through a channel you trust.
+                  <p className="text-sm text-muted-foreground">
+          {t("wizard.result.shareNote")}
         </p>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => router.push(`/tenants/${result.tenant.id}`)}>
-            Open the school
+            {t("wizard.result.openSchool")}
             <ArrowRight size={16} aria-hidden />
           </Button>
           <Button
@@ -253,10 +255,10 @@ export function ProvisionTenantWizard() {
               setStep(0);
             }}
           >
-            Provision another school
+            {t("wizard.result.provisionAnother")}
           </Button>
           <Button variant="ghost" onClick={() => router.push("/tenants")}>
-            Back to the directory
+            {t("wizard.result.backToDirectory")}
           </Button>
         </div>
       </div>
@@ -266,10 +268,9 @@ export function ProvisionTenantWizard() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold tracking-tight">Provision a school</h1>
+        <h1 className="text-xl font-semibold tracking-tight">{t("wizard.title")}</h1>
         <p className="text-sm text-muted-foreground">
-          Creates the school, its first administrator, every portal, and the first
-          license in one step.
+          {t("wizard.subtitle")}
         </p>
       </header>
 
@@ -290,7 +291,7 @@ export function ProvisionTenantWizard() {
                 ) : (
                   <span className="font-mono text-xs">{index + 1}</span>
                 )}
-                <span className="ml-1.5">{entry.label}</span>
+                <span className="ml-1.5">{t(entry.labelKey as MessageKey)}</span>
               </span>
               {index < STEPS.length - 1 ? (
                 <span className="text-muted-foreground" aria-hidden>
@@ -311,7 +312,7 @@ export function ProvisionTenantWizard() {
       {step === 0 ? (
         <section className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <Label htmlFor="school-name">School name (English)</Label>
+            <Label htmlFor="school-name">{t("wizard.field.schoolNameEn")}</Label>
             <Input
               id="school-name"
               value={form.name}
@@ -320,7 +321,7 @@ export function ProvisionTenantWizard() {
             />
           </div>
           <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <Label htmlFor="school-name-ar">School name (Arabic)</Label>
+            <Label htmlFor="school-name-ar">{t("wizard.field.schoolNameAr")}</Label>
             <Input
               id="school-name-ar"
               dir="rtl"
@@ -329,11 +330,11 @@ export function ProvisionTenantWizard() {
               placeholder="أكاديمية سبرينغفيلد"
             />
             <p className="text-xs text-muted-foreground">
-              Optional. The English name is what the platform uses everywhere else.
+              {t("wizard.field.nameArHint")}
             </p>
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="school-country">Country</Label>
+            <Label htmlFor="school-country">{t("wizard.field.country")}</Label>
             <NativeSelect
               id="school-country"
               value={form.countryCode}
@@ -347,14 +348,14 @@ export function ProvisionTenantWizard() {
             </NativeSelect>
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="school-currency">Currency</Label>
+            <Label htmlFor="school-currency">{t("wizard.field.currency")}</Label>
             <Input id="school-currency" value={market.currency} readOnly />
             <p className="text-xs text-muted-foreground">
-              Follows the country: {market.currency} in {market.timezone}.
+              {t("wizard.field.currencyHint", { currency: market.currency, timezone: market.timezone })}
             </p>
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="school-email">Contact email</Label>
+            <Label htmlFor="school-email">{t("wizard.field.contactEmail")}</Label>
             <Input
               id="school-email"
               type="email"
@@ -364,7 +365,7 @@ export function ProvisionTenantWizard() {
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="school-phone">Contact phone</Label>
+            <Label htmlFor="school-phone">{t("wizard.field.contactPhone")}</Label>
             <Input
               id="school-phone"
               value={form.phone}
@@ -372,7 +373,7 @@ export function ProvisionTenantWizard() {
               placeholder={`${market.phoneCode} 90 000 0001`}
             />
             <p className="text-xs text-muted-foreground">
-              Country calling code {market.phoneCode}.
+              {t("wizard.field.phoneHint", { code: market.phoneCode })}
             </p>
           </div>
         </section>
@@ -381,7 +382,7 @@ export function ProvisionTenantWizard() {
       {step === 1 ? (
         <section className="flex flex-col gap-6">
           <div>
-            <h2 className="text-sm font-semibold">Plan</h2>
+            <h2 className="text-sm font-semibold">{t("wizard.section.plan")}</h2>
             <p className="mt-1 text-xs text-muted-foreground">
               The plan sets the yearly price. The school gets every portal and
               every feature flag, and the licence covers the student count you
@@ -389,8 +390,7 @@ export function ProvisionTenantWizard() {
             </p>
             {plans.length === 0 ? (
               <p className="mt-3 text-sm text-muted-foreground">
-                No active plans are defined yet - the school will start without a
-                licence.
+                {t("wizard.plan.none")}
               </p>
             ) : (
               <ul className="mt-3 divide-y border-t">
@@ -428,7 +428,7 @@ export function ProvisionTenantWizard() {
           </div>
 
           <div className="flex max-w-xs flex-col gap-1.5">
-            <Label htmlFor="term-years">Term</Label>
+            <Label htmlFor="term-years">{t("wizard.field.term")}</Label>
             <div className="flex gap-1" role="group" aria-label="Term in years">
               {TERM_YEARS.map((option) => (
                 <Button
@@ -439,7 +439,7 @@ export function ProvisionTenantWizard() {
                   onClick={() => update("years", String(option))}
                   aria-pressed={years === option}
                 >
-                  {option} {option === 1 ? "year" : "years"}
+                  {option} {option === 1 ? t("wizard.year") : t("wizard.years")}
                 </Button>
               ))}
             </div>
@@ -449,7 +449,7 @@ export function ProvisionTenantWizard() {
           </div>
 
           <div className="flex max-w-xs flex-col gap-1.5">
-            <Label htmlFor="student-count">Licensed students</Label>
+            <Label htmlFor="student-count">{t("wizard.field.students")}</Label>
             <Input
               id="student-count"
               type="number"
@@ -470,7 +470,7 @@ export function ProvisionTenantWizard() {
       {step === 2 ? (
         <section className="grid max-w-xl gap-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="admin-name">Administrator name</Label>
+            <Label htmlFor="admin-name">{t("wizard.field.adminName")}</Label>
             <Input
               id="admin-name"
               value={form.adminName}
@@ -479,7 +479,7 @@ export function ProvisionTenantWizard() {
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="admin-email">Administrator email</Label>
+            <Label htmlFor="admin-email">{t("wizard.field.adminEmail")}</Label>
             <Input
               id="admin-email"
               type="email"
@@ -489,7 +489,7 @@ export function ProvisionTenantWizard() {
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="admin-phone">Administrator phone</Label>
+            <Label htmlFor="admin-phone">{t("wizard.field.adminPhone")}</Label>
             <Input
               id="admin-phone"
               value={form.adminPhone}
@@ -498,7 +498,7 @@ export function ProvisionTenantWizard() {
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="admin-password">Temporary password</Label>
+            <Label htmlFor="admin-password">{t("wizard.field.adminPassword")}</Label>
             <Input
               id="admin-password"
               type="password"
@@ -508,8 +508,7 @@ export function ProvisionTenantWizard() {
               autoComplete="new-password"
             />
             <p className="text-xs text-muted-foreground">
-              The staff ID is issued automatically and shown on the next screen.
-              Share the password once, through a channel you trust.
+              {t("wizard.field.passwordHint")}
             </p>
           </div>
         </section>
@@ -518,63 +517,63 @@ export function ProvisionTenantWizard() {
       {step === 3 ? (
         <section className="grid gap-8 md:grid-cols-2">
           <div>
-            <h2 className="text-sm font-semibold">School</h2>
+            <h2 className="text-sm font-semibold">{t("wizard.section.school")}</h2>
             <dl className="mt-3 divide-y border-t">
               <div className="flex items-center justify-between gap-4 py-2">
-                <dt className="text-sm text-muted-foreground">Name</dt>
+                <dt className="text-sm text-muted-foreground">{t("wizard.field.name")}</dt>
                 <dd className="text-sm">{form.name || "â€”"}</dd>
               </div>
               {form.nameAr ? (
                 <div className="flex items-center justify-between gap-4 py-2">
-                  <dt className="text-sm text-muted-foreground">Name in Arabic</dt>
+                  <dt className="text-sm text-muted-foreground">{t("wizard.result.nameAr")}</dt>
                   <dd className="text-sm" dir="rtl">
                     {form.nameAr}
                   </dd>
                 </div>
               ) : null}
               <div className="flex items-center justify-between gap-4 py-2">
-                <dt className="text-sm text-muted-foreground">Market</dt>
+                <dt className="text-sm text-muted-foreground">{t("wizard.result.market")}</dt>
                 <dd className="text-sm">
                   {market.country}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4 py-2">
-                <dt className="text-sm text-muted-foreground">Timezone</dt>
+                <dt className="text-sm text-muted-foreground">{t("wizard.field.timezone")}</dt>
                 <dd className="text-sm">{market.timezone}</dd>
               </div>
             </dl>
           </div>
           <div>
-            <h2 className="text-sm font-semibold">Subscription &amp; access</h2>
+            <h2 className="text-sm font-semibold">{t("wizard.section.subscription")}</h2>
             <dl className="mt-3 divide-y border-t">
               <div className="flex items-center justify-between gap-4 py-2">
-                <dt className="text-sm text-muted-foreground">Plan</dt>
+                <dt className="text-sm text-muted-foreground">{t("wizard.field.plan")}</dt>
                 <dd className="text-sm">{plan?.name ?? "None"}</dd>
               </div>
               <div className="flex items-center justify-between gap-4 py-2">
-                <dt className="text-sm text-muted-foreground">Students</dt>
+                <dt className="text-sm text-muted-foreground">{t("wizard.field.students")}</dt>
                 <dd className="font-mono text-sm">{students || "â€”"}</dd>
               </div>
               <div className="flex items-center justify-between gap-4 py-2">
-                <dt className="text-sm text-muted-foreground">Term</dt>
+                <dt className="text-sm text-muted-foreground">{t("wizard.result.term")}</dt>
                 <dd className="font-mono text-sm">
-                  {years} {years === 1 ? "year" : "years"}
+                  {years} {years === 1 ? t("wizard.year") : t("wizard.years")}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4 py-2">
-                <dt className="text-sm text-muted-foreground">Monthly equivalent</dt>
+                <dt className="text-sm text-muted-foreground">{t("wizard.field.monthly")}</dt>
                 <dd className="font-mono text-sm">
                   {plan ? USD_CENTS.format(monthlyUsd) : "—"}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4 py-2">
-                <dt className="text-sm text-muted-foreground">Due for the term</dt>
+                <dt className="text-sm text-muted-foreground">{t("wizard.result.due")}</dt>
                 <dd className="font-mono text-sm">
                   {plan ? USD.format(termTotalUsd) : "—"}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4 py-2">
-                <dt className="text-sm text-muted-foreground">Administrator</dt>
+                <dt className="text-sm text-muted-foreground">{t("wizard.result.admin")}</dt>
                 <dd className="text-sm">{form.adminEmail || "â€”"}</dd>
               </div>
             </dl>
@@ -595,7 +594,7 @@ export function ProvisionTenantWizard() {
           disabled={step === 0 || pending}
           onClick={() => setStep((current) => Math.max(0, current - 1))}
         >
-          Back
+          {t("common.back")}
         </Button>
         {step < STEPS.length - 1 ? (
           <Button
@@ -603,11 +602,11 @@ export function ProvisionTenantWizard() {
             disabled={Boolean(stepErrors[step])}
             onClick={() => setStep((current) => current + 1)}
           >
-            Continue
+            {t("common.continue")}
           </Button>
         ) : (
           <Button type="button" disabled={pending} onClick={() => void provision()}>
-            {pending ? "Provisioningâ€¦" : "Provision school"}
+            {pending ? t("wizard.provisioning") : t("wizard.provisionSchool")}
           </Button>
         )}
         <button
@@ -615,7 +614,7 @@ export function ProvisionTenantWizard() {
           onClick={() => router.push("/tenants")}
           className="ml-auto text-sm text-muted-foreground hover:underline"
         >
-          Cancel
+          {t("common.cancel")}
         </button>
       </div>
     </div>

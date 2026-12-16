@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { ApiError, systemApiFetch } from "@/lib/api/client";
+import { useI18n } from "@/lib/i18n/locale-provider";
 import type {
   PlatformExpirationResult,
   PlatformSubscription,
@@ -19,6 +20,7 @@ const TABS = ["overview", "subscriptions", "tiers"] as const;
 type TabKey = (typeof TABS)[number];
 
 export function PlansClient() {
+  const { t } = useI18n();
   const [tab, setTab] = React.useState<TabKey>("overview");
   const [tiers, setTiers] = React.useState<PlatformTier[]>([]);
   const [subscriptions, setSubscriptions] = React.useState<PlatformSubscription[]>([]);
@@ -51,7 +53,7 @@ export function PlansClient() {
       setSubscriptions(subscriptionRows);
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : "The platform plans API is unreachable.",
+        err instanceof ApiError ? err.message : t("plans.loadError"),
       );
     } finally {
       setLoading(false);
@@ -74,7 +76,7 @@ export function PlansClient() {
       await action();
       await load();
     } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : "The change could not be saved.");
+      setActionError(err instanceof ApiError ? err.message : t("plans.saveError"));
     }
   }
 
@@ -85,10 +87,9 @@ export function PlansClient() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold tracking-tight">Plans &amp; Subscription</h1>
+        <h1 className="text-xl font-semibold tracking-tight">{t("plans.title")}</h1>
         <p className="text-sm text-muted-foreground">
-          The tier catalogue and every school&apos;s subscription. A school whose term
-          ends is locked out of all portals until it is renewed.
+          {t("plans.subtitle")}
         </p>
       </header>
 
@@ -100,16 +101,16 @@ export function PlansClient() {
 
       {error ? (
         <div className="border-t border-destructive/40 pt-4">
-          <p className="text-sm font-medium text-destructive">Plans unavailable</p>
+          <p className="text-sm font-medium text-destructive">{t("plans.unavailable")}</p>
           <p className="mt-1 text-sm text-muted-foreground">{error}</p>
         </div>
       ) : null}
 
       <Tabs value={tab} onValueChange={(value) => selectTab(String(value))}>
         <TabsList variant="line" className="w-full justify-start">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="subscriptions">Subscriptions</TabsTrigger>
-          <TabsTrigger value="tiers">Plan tiers</TabsTrigger>
+          <TabsTrigger value="overview">{t("plans.tab.overview")}</TabsTrigger>
+          <TabsTrigger value="subscriptions">{t("plans.tab.subscriptions")}</TabsTrigger>
+          <TabsTrigger value="tiers">{t("plans.tab.tiers")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview">
@@ -183,8 +184,7 @@ export function PlansClient() {
         <TabsContent value="tiers">
           <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
             <p className="text-sm text-muted-foreground">
-              The tiers a school can be on. Each is a yearly term with a flat
-              yearly price.
+              {t("plans.tiersHint")}
             </p>
             {isSuperAdmin ? (
               <Button
@@ -193,7 +193,7 @@ export function PlansClient() {
                 onClick={() => setCreatingTier(true)}
               >
                 <Plus size={14} aria-hidden />
-                Create tier
+                {t("plans.createTier")}
               </Button>
             ) : null}
           </div>

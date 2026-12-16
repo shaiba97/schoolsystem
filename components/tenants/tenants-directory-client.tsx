@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, Building2 } from "lucide-react";
 import { systemApiFetch, ApiError } from "@/lib/api/client";
+import { useI18n } from "@/lib/i18n/locale-provider";
+import type { MessageKey } from "@/lib/i18n/messages";
 import type {
   PlatformTenantList,
   PlatformTenantListItem,
@@ -32,17 +34,18 @@ const STATUS_VARIANT: Record<
   ARCHIVED: "outline",
 };
 
-const STATUS_FILTERS: Array<{ value: string; label: string }> = [
-  { value: "", label: "All statuses" },
-  { value: "ACTIVE", label: "Active" },
-  { value: "TRIAL", label: "Trial" },
-  { value: "PENDING", label: "Pending" },
-  { value: "SUSPENDED", label: "Suspended" },
-  { value: "ARCHIVED", label: "Archived" },
+const STATUS_FILTERS: Array<{ value: string; labelKey: MessageKey }> = [
+  { value: "", labelKey: "tenants.filter.allStatuses" },
+  { value: "ACTIVE", labelKey: "status.active" },
+  { value: "TRIAL", labelKey: "status.trial" },
+  { value: "PENDING", labelKey: "status.pending" },
+  { value: "SUSPENDED", labelKey: "status.suspended" },
+  { value: "ARCHIVED", labelKey: "status.archived" },
 ];
 
 export function TenantsDirectoryClient() {
   const router = useRouter();
+  const { t } = useI18n();
   const [search, setSearch] = React.useState("");
   const [status, setStatus] = React.useState("");
   const [page, setPage] = React.useState(1);
@@ -73,7 +76,7 @@ export function TenantsDirectoryClient() {
         if (cancelled) return;
         setData(null);
         setError(
-          err instanceof ApiError ? err.message : "Could not load the school directory.",
+          err instanceof ApiError ? err.message : t("tenants.loadError"),
         );
       } finally {
         if (!cancelled) setLoading(false);
@@ -95,9 +98,9 @@ export function TenantsDirectoryClient() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold tracking-tight">School directory</h1>
+        <h1 className="text-xl font-semibold tracking-tight">{t("tenants.title")}</h1>
         <p className="text-sm text-muted-foreground">
-          Every school on the platform. Open one to manage modules, flags, and status.
+          {t("tenants.subtitle")}
         </p>
       </header>
 
@@ -111,8 +114,8 @@ export function TenantsDirectoryClient() {
           <Input
             value={search}
             onChange={(event) => applySearch(event.target.value)}
-            placeholder="Search name, slug, or email"
-            aria-label="Search schools"
+            placeholder={t("tenants.searchPlaceholder")}
+            aria-label={t("tenants.searchAria")}
             className="pl-9"
           />
         </div>
@@ -128,7 +131,7 @@ export function TenantsDirectoryClient() {
                 setPage(1);
               }}
             >
-              {filter.label}
+              {t(filter.labelKey)}
             </Button>
           ))}
         </div>
@@ -151,9 +154,9 @@ export function TenantsDirectoryClient() {
       {!error && data && data.items.length === 0 ? (
         <div className="flex flex-col items-start gap-2 border-t pt-8">
           <Building2 size={20} className="text-muted-foreground" aria-hidden />
-          <p className="text-sm font-medium">No schools match this view</p>
+          <p className="text-sm font-medium">{t("tenants.emptyTitle")}</p>
           <p className="text-sm text-muted-foreground">
-            Clear the search or pick another status to widen the list.
+            {t("tenants.emptyHint")}
           </p>
         </div>
       ) : null}
@@ -164,12 +167,12 @@ export function TenantsDirectoryClient() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>School</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Plan</TableHead>
-                  <TableHead className="text-right">Users</TableHead>
-                  <TableHead className="text-right">Portals</TableHead>
-                  <TableHead className="text-right">Since</TableHead>
+                  <TableHead>{t("tenants.col.school")}</TableHead>
+                  <TableHead>{t("tenants.col.status")}</TableHead>
+                  <TableHead>{t("tenants.col.plan")}</TableHead>
+                  <TableHead className="text-right">{t("tenants.col.users")}</TableHead>
+                  <TableHead className="text-right">{t("tenants.col.portals")}</TableHead>
+                  <TableHead className="text-right">{t("tenants.col.since")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -215,7 +218,7 @@ export function TenantsDirectoryClient() {
 
           <div className="flex items-center justify-between border-t pt-3 text-sm">
             <p className="text-muted-foreground">
-              {data.total} schools, page {data.page} of {data.pageCount}
+              {data.total} {t("tenants.schoolsWord")}, {t("common.pageOf", { page: data.page, totalPages: data.pageCount })}
             </p>
             <div className="flex gap-2">
               <Button
@@ -225,7 +228,7 @@ export function TenantsDirectoryClient() {
                 disabled={data.page <= 1 || loading}
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
               >
-                Previous
+                {t("common.previous")}
               </Button>
               <Button
                 type="button"
@@ -234,7 +237,7 @@ export function TenantsDirectoryClient() {
                 disabled={data.page >= data.pageCount || loading}
                 onClick={() => setPage((current) => current + 1)}
               >
-                Next
+                {t("common.next")}
               </Button>
             </div>
           </div>
