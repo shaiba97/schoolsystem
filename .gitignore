@@ -40,3 +40,16 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# OS and editor files
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.tmp
+
+# local databases and uploads
+*.sqlite
+*.sqlite3
+*.db
+/uploads/
