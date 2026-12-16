@@ -255,6 +255,9 @@ export type PlatformCoupon = {
   scopeLabel: string | null;
   planId: string | null;
   planName: string | null;
+  partnerId: string | null;
+  partnerName: string | null;
+  partnerCommissionPercent: number | null;
   region: string | null;
   status: "active" | "paused" | "expired";
   redemptions: number;

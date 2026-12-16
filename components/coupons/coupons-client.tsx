@@ -17,6 +17,8 @@ type Coupon = {
   redemptions: number;
   maxRedemptions: number | null;
   expiresAt: string | null;
+  partnerName: string | null;
+  partnerCommissionPercent: number | null;
 };
 
 const SEED: Coupon[] = [
@@ -31,6 +33,8 @@ const SEED: Coupon[] = [
     redemptions: 12,
     maxRedemptions: 500,
     expiresAt: "2026-06-30",
+    partnerName: null,
+    partnerCommissionPercent: null,
   },
   {
     id: "c2",
@@ -43,6 +47,8 @@ const SEED: Coupon[] = [
     redemptions: 34,
     maxRedemptions: null,
     expiresAt: null,
+    partnerName: "Acme Partners",
+    partnerCommissionPercent: 10,
   },
   {
     id: "c3",
@@ -55,6 +61,8 @@ const SEED: Coupon[] = [
     redemptions: 2,
     maxRedemptions: 50,
     expiresAt: "2026-12-31",
+    partnerName: null,
+    partnerCommissionPercent: null,
   },
 ];
 
@@ -110,6 +118,9 @@ export function CouponsClient() {
               <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">
                 {t("coupons.col.expires")}
               </th>
+              <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">
+                {t("coupons.col.partner")}
+              </th>
               <th className="px-4 py-2.5" aria-label="Actions" />
             </tr>
           </thead>
@@ -141,6 +152,20 @@ export function CouponsClient() {
                 </td>
                 <td className="px-4 py-3 text-muted-foreground">
                   {row.expiresAt ? <bdi dir="ltr">{row.expiresAt}</bdi> : t("coupons.noExpiry")}
+                </td>
+                <td className="px-4 py-3 text-muted-foreground">
+                  {row.partnerName ? (
+                    <span className="inline-flex items-center gap-1">
+                      {row.partnerName}
+                      {row.partnerCommissionPercent != null ? (
+                        <span className="font-mono text-xs">
+                          ({row.partnerCommissionPercent}%)
+                        </span>
+                      ) : null}
+                    </span>
+                  ) : (
+                    "—"
+                  )}
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 text-end">
                   <Button
