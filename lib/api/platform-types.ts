@@ -246,6 +246,48 @@ export type PlatformExpenseRow = {
   recordedBy: string | null;
 };
 
+export type PlatformCoupon = {
+  id: string;
+  code: string;
+  kind: "percent" | "fixed";
+  value: number;
+  scope: "all" | "plan" | "region";
+  scopeLabel: string | null;
+  planId: string | null;
+  planName: string | null;
+  region: string | null;
+  status: "active" | "paused" | "expired";
+  redemptions: number;
+  maxRedemptions: number | null;
+  expiresAt: string | null;
+  createdAt: string;
+};
+
+export type PlatformPartner = {
+  id: string;
+  name: string;
+  region: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  status: "active" | "inactive";
+  schoolsCount: number;
+  createdAt: string;
+};
+
+export type PlatformRollout = {
+  id: string;
+  name: string;
+  description: string | null;
+  status: "planned" | "in_progress" | "completed" | "paused";
+  targetAudience: "all" | "region" | "plan";
+  region: string | null;
+  planId: string | null;
+  planName: string | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  createdAt: string;
+};
+
 export type PlatformPaymentRow = {
   id: string;
   tenantId: string;
