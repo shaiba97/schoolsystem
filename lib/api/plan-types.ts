@@ -52,6 +52,23 @@ export type PlatformSubscription = {
   lockedAt: string | null;
 };
 
+export type PlatformUpgradeRequest = {
+  id: string;
+  tenantId: string | null;
+  tenantName: string | null;
+  tenantSlug: string | null;
+  requestedPlanId: string | null;
+  requestedPlanCode: string | null;
+  requestedPlanName: string | null;
+  requestedYears: number | null;
+  requestedYearlyPrice: number | null;
+  requestedMonthlyPrice: number | null;
+  requestedTermTotal: number | null;
+  note: string | null;
+  requestedBy: string | null;
+  requestedAt: string;
+};
+
 export type PlatformExpirationResult = {
   ranAt: string;
   expired: number;

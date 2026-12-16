@@ -7,6 +7,7 @@ import type {
   PlatformExpirationResult,
   PlatformSubscription,
   PlatformTier,
+  PlatformUpgradeRequest,
 } from "@/lib/api/plan-types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ import { SubscriptionsTable } from "@/components/plans/subscriptions-table";
 import { TierCards } from "@/components/plans/tier-cards";
 import { CreateTierDialog } from "@/components/plans/create-tier-dialog";
 
-const TABS = ["overview", "subscriptions", "tiers"] as const;
+const TABS = ["overview", "subscriptions", "tiers", "requests"] as const;
 type TabKey = (typeof TABS)[number];
 
 export function PlansClient() {
@@ -24,6 +25,7 @@ export function PlansClient() {
   const [tab, setTab] = React.useState<TabKey>("overview");
   const [tiers, setTiers] = React.useState<PlatformTier[]>([]);
   const [subscriptions, setSubscriptions] = React.useState<PlatformSubscription[]>([]);
+  const [requests, setRequests] = React.useState<PlatformUpgradeRequest[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
@@ -45,12 +47,14 @@ export function PlansClient() {
     setLoading(true);
     setError(null);
     try {
-      const [tierRows, subscriptionRows] = await Promise.all([
+      const [tierRows, subscriptionRows, requestRows] = await Promise.all([
         systemApiFetch<PlatformTier[]>("/platform/plans"),
         systemApiFetch<PlatformSubscription[]>("/platform/plans/subscriptions"),
+        systemApiFetch<PlatformUpgradeRequest[]>("/platform/plans/upgrade-requests"),
       ]);
       setTiers(tierRows);
       setSubscriptions(subscriptionRows);
+      setRequests(requestRows);
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : t("plans.loadError"),
@@ -111,6 +115,7 @@ export function PlansClient() {
           <TabsTrigger value="overview">{t("plans.tab.overview")}</TabsTrigger>
           <TabsTrigger value="subscriptions">{t("plans.tab.subscriptions")}</TabsTrigger>
           <TabsTrigger value="tiers">{t("plans.tab.tiers")}</TabsTrigger>
+          <TabsTrigger value="requests">{t("plans.tab.requests")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview">
@@ -231,6 +236,49 @@ export function PlansClient() {
             />
           ) : null}
         </TabsContent>
+      <TabsContent value="requests">
+        <div className="flex flex-col gap-3 pt-4">
+          {requests.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("plans.requests.empty")}</p>
+          ) : (
+            requests.map((request) => (
+              <div
+                key={request.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3"
+              >
+                <div className="flex flex-col gap-1">
+                  <span className="font-medium">
+                    {request.tenantName ?? request.tenantId}
+                  </span>
+                  <span className="text-sm text-muted-foreground">
+                    {request.requestedPlanCode ?? request.requestedPlanName} ·{" "}
+                    {request.requestedYears}y ·{" "}
+                    {request.requestedYearlyPrice}
+                  </span>
+                  {request.note ? (
+                    <span className="text-xs text-muted-foreground">{request.note}</span>
+                  ) : null}
+                </div>
+                {isSuperAdmin ? (
+                  <Button
+                    size="sm"
+                    onClick={() =>
+                      run(() =>
+                        systemApiFetch(
+                          `/platform/plans/upgrade-requests/${request.id}/approve`,
+                          { method: "POST" },
+                        ),
+                      )
+                    }
+                  >
+                    {t("plans.requests.approve")}
+                  </Button>
+                ) : null}
+              </div>
+            ))
+          )}
+        </div>
+      </TabsContent>
       </Tabs>
     </div>
   );

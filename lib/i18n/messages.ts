@@ -157,12 +157,15 @@ export const en = {
 
   "plans.loadError": "The platform plans API is unreachable.",
   "plans.saveError": "The change could not be saved.",
+  "plans.requests.empty": "No pending upgrade requests.",
+  "plans.requests.approve": "Approve",
   "plans.title": "Plans & Subscription",
   "plans.subtitle": "The tier catalogue and every school's subscription. A school whose term ends is locked out of all portals until it is renewed.",
   "plans.unavailable": "Plans unavailable",
   "plans.tab.overview": "Overview",
   "plans.tab.subscriptions": "Subscriptions",
   "plans.tab.tiers": "Plan tiers",
+  "plans.tab.requests": "Upgrade requests",
   "plans.tiersHint": "The tiers a school can be on. Each is a yearly term with a flat yearly price.",
   "plans.createTier": "Create tier",
 
@@ -528,12 +531,15 @@ export const ar: Record<MessageKey, string> = {
 
   "plans.loadError": "تعذر الوصول إلى واجهة برمجة تطبيقات خطط المنصة.",
   "plans.saveError": "تعذر حفظ التغيير.",
+  "plans.requests.empty": "لا توجد طلبات ترقية معلقة.",
+  "plans.requests.approve": "موافقة",
   "plans.title": "الخطط والاشتراكات",
   "plans.subtitle": "كتالوج المستويات واشتراك كل مدرسة. المدرسة التي تنتهي مدتها تُقفل من جميع البوابات حتى تتجدد.",
   "plans.unavailable": "الخطط غير متاحة",
   "plans.tab.overview": "نظرة عامة",
   "plans.tab.subscriptions": "الاشتراكات",
   "plans.tab.tiers": "مستويات الخطة",
+  "plans.tab.requests": "طلبات الترقية",
   "plans.tiersHint": "المستويات التي يمكن للمدرسة أن تكون عليها. كل منها مدة سنوية بسعر سنوي ثابت.",
   "plans.createTier": "إنشاء مستوى",
 
