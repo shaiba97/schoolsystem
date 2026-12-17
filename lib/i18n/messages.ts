@@ -19,6 +19,10 @@ export const en = {
   "palette.pages": "Pages",
   "nav.coupons": "Coupons & Discounts",
   "nav.partners": "Partners & Commissions",
+  "nav.partnerCoupons": "Partner Coupons",
+  "partnerCoupons.title": "Partner Coupons",
+  "partnerCoupons.subtitle": "One coupon carries the school's fixed discount and the partner's selling commission.",
+  "partnerCoupons.create": "Create partner coupon",
   "nav.rollouts": "Feature Rollouts",
 
   "common.signOut": "Sign out",
@@ -393,6 +397,10 @@ export const ar: Record<MessageKey, string> = {
   "palette.pages": "الصفحات",
   "nav.coupons": "الكوبونات والخصومات",
   "nav.partners": "الشركاء والعمولات",
+  "nav.partnerCoupons": "كوبونات الشركاء",
+  "partnerCoupons.title": "كوبونات الشركاء",
+  "partnerCoupons.subtitle": "كوبون واحد يحمل خصم المدرسة الثابت وعمولة بيع الشريك.",
+  "partnerCoupons.create": "إنشاء كوبون شريك",
   "nav.rollouts": "طرح الميزات",
 
   "common.signOut": "تسجيل الخروج",

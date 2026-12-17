@@ -257,6 +257,13 @@ export type PlatformCoupon = {
   planName: string | null;
   partnerId: string | null;
   partnerName: string | null;
+  partnerRegion: string | null;
+  partnerContactEmail: string | null;
+  partnerContactPhone: string | null;
+  partnerPayoutReference: string | null;
+  partnerNotes: string | null;
+  partnerStatus: "active" | "inactive" | null;
+  partnerSchoolsCount: number;
   partnerCommissionPercent: number | null;
   region: string | null;
   status: "active" | "paused" | "expired";
@@ -272,6 +279,8 @@ export type PlatformPartner = {
   region: string | null;
   contactEmail: string | null;
   contactPhone: string | null;
+  payoutReference: string | null;
+  notes: string | null;
   status: "active" | "inactive";
   schoolsCount: number;
   createdAt: string;

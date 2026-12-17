@@ -14,7 +14,6 @@ import {
   Megaphone,
   Plus,
   Ticket,
-  Handshake,
   SlidersHorizontal,
   ScrollText,
   ShieldCheck,
@@ -59,8 +58,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { href: "/plans", labelKey: "nav.plans", icon: BadgeDollarSign },
       { href: "/financials", labelKey: "nav.financials", icon: Banknote },
-      { href: "/coupons", labelKey: "nav.coupons", icon: Ticket },
-      { href: "/partners", labelKey: "nav.partners", icon: Handshake },
+      { href: "/partner-coupons", labelKey: "nav.partnerCoupons", icon: Ticket },
       { href: "/rollouts", labelKey: "nav.rollouts", icon: SlidersHorizontal },
       { href: "/announcements", labelKey: "nav.announcements", icon: Megaphone },
       { href: "/audit", labelKey: "nav.audit", icon: ScrollText },

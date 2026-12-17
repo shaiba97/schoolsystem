@@ -12,6 +12,8 @@ const PORTAL_PATHS = [
   "/plans",
   "/financials",
   "/inquiries",
+  "/partner-coupons",
+  "/rollouts",
 ];
 
 /**
@@ -49,6 +51,8 @@ export const config = {
     "/plans",
     "/financials",
     "/inquiries",
+    "/partner-coupons",
+    "/rollouts",
     "/dashboard/:path*",
     "/tenants/:path*",
     "/health/:path*",
@@ -57,6 +61,8 @@ export const config = {
     "/plans/:path*",
     "/financials/:path*",
     "/inquiries/:path*",
+    "/partner-coupons/:path*",
+    "/rollouts/:path*",
     "/login",
   ],
 };
