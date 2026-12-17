@@ -90,33 +90,35 @@ export function TierCards({
     <div className="flex flex-col gap-4 pt-4">
       <ul className="grid gap-4 md:grid-cols-2">
         {tiers.map((tier) => (
-          <li key={tier.id} className="flex flex-col gap-3 border-t pt-4">
+          <li key={tier.id} className="flex flex-col gap-4 rounded-sm border border-border bg-surface-card p-5">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h3 className="text-sm font-semibold">{tier.name}</h3>
-                <p className="text-xs text-muted-foreground">{tier.target}</p>
+                <h3 className="font-headline text-title-md text-on-surface">{tier.name}</h3>
+                <p className="font-body text-body-sm text-on-surface-muted">{tier.target}</p>
               </div>
-              <Badge variant="outline">{tier.code}</Badge>
+              <span className="inline-flex rounded-full bg-surface-muted px-2 py-0.5 font-label text-label-sm text-on-surface-muted">
+                {tier.code}
+              </span>
             </div>
 
             <div className="flex flex-col gap-0.5">
               {tier.price > 0 ? (
                 <>
-                  <p className="font-mono text-2xl leading-none">
+                  <p className="font-stat text-stat-lg text-on-surface tabular-nums">
                     {USD_CENTS.format(monthlyEquivalent(tier.price))}
-                    <span className="ml-1 text-sm font-normal text-muted-foreground">
+                    <span className="ml-1 font-body text-body-sm text-on-surface-muted">
                       / month
                     </span>
                   </p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="font-body text-body-sm text-on-surface-muted">
                     {USD.format(tier.price)} billed yearly · a year is the shortest
                     term
                   </p>
                 </>
               ) : (
                 <>
-                  <p className="font-mono text-2xl leading-none">Quote based</p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="font-stat text-stat-lg text-on-surface">Quote based</p>
+                  <p className="font-body text-body-sm text-on-surface-muted">
                     The agreed yearly rate is carried by the licence that quotes it
                   </p>
                 </>
@@ -124,56 +126,63 @@ export function TierCards({
             </div>
 
             <div>
-              <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              <p className="mb-1 font-label text-label-sm uppercase tracking-wider text-on-surface-muted">
                 Portals
               </p>
-              <div className="mt-1 flex flex-wrap gap-1">
+              <div className="flex flex-wrap gap-1">
                 {PORTALS.map((portal) => {
                   const included = tier.includedModules.includes(portal);
                   return (
-                    <Badge
+                    <span
                       key={portal}
-                      variant={included ? "default" : "outline"}
-                      className={included ? "" : "text-muted-foreground opacity-60"}
+                      className={`inline-flex rounded-full px-2 py-0.5 font-label text-label-sm ${
+                        included
+                          ? "bg-success-container text-on-success-container"
+                          : "bg-surface-muted text-on-surface-muted opacity-60"
+                      }`}
                     >
                       {portal.toLowerCase()}
-                    </Badge>
+                    </span>
                   );
                 })}
               </div>
             </div>
 
             <div>
-              <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              <p className="mb-1 font-label text-label-sm uppercase tracking-wider text-on-surface-muted">
                 Features
               </p>
-              <ul className="mt-1 flex flex-wrap gap-1">
+              <div className="flex flex-wrap gap-1">
                 {Object.entries(tier.features).map(([key, value]) => (
-                  <li key={key}>
-                    <Badge variant="secondary">
-                      {FEATURE_LABELS[key] ?? key}
-                      {typeof value === "number" ? `: ${value}` : ""}
-                    </Badge>
-                  </li>
+                  <span
+                    key={key}
+                    className="inline-flex rounded-full bg-surface-subtle px-2 py-0.5 font-label text-label-sm text-on-surface"
+                  >
+                    {FEATURE_LABELS[key] ?? key}
+                    {typeof value === "number" ? `: ${value}` : ""}
+                  </span>
                 ))}
-              </ul>
+              </div>
             </div>
 
             {isSuperAdmin ? (
-              <div className="mt-auto flex gap-2">
-                <Button type="button" size="sm" variant="outline" onClick={() => setEditing(tier)}>
-                  <Pencil size={14} aria-hidden />
-                  Edit tier features &amp; limits
-                </Button>
-                <Button
+              <div className="mt-auto flex gap-2 border-t border-border pt-3">
+                <button
                   type="button"
-                  size="sm"
-                  variant="ghost"
+                  onClick={() => setEditing(tier)}
+                  className="inline-flex h-[32px] items-center gap-1 rounded-sm border border-border bg-surface-card px-3 font-label text-label-md text-on-surface hover:bg-surface-subtle"
+                >
+                  <Pencil size={14} aria-hidden />
+                  Edit
+                </button>
+                <button
+                  type="button"
                   onClick={() => setDeleting(tier)}
+                  className="inline-flex h-[32px] items-center gap-1 rounded-sm border border-error bg-surface-card px-3 font-label text-label-md text-error hover:bg-error-container"
                 >
                   <Trash2 size={14} aria-hidden />
                   Delete
-                </Button>
+                </button>
               </div>
             ) : null}
           </li>

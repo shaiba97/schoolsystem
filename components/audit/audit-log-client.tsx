@@ -170,12 +170,14 @@ export function AuditLogClient() {
     : [];
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold tracking-tight">{t("audit.title")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t("audit.subtitle")}
-        </p>
+    <div className="mx-auto flex max-w-[1440px] flex-col gap-6">
+      <header className="flex items-center justify-between gap-4">
+        <div>
+          <h1 className="font-headline text-headline-lg text-on-surface">Audit Log</h1>
+          <p className="font-body text-body-sm text-on-surface-muted">
+            Track all platform actions and changes across schools.
+          </p>
+        </div>
       </header>
 
       <form

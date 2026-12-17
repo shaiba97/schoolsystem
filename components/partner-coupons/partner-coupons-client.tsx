@@ -211,12 +211,12 @@ export function PartnerCouponsClient() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-semibold tracking-tight">
-            {t("partnerCoupons.title" as MessageKey)}
+        <div>
+          <h1 className="font-headline text-headline-lg text-on-surface">
+            Partner Coupons
           </h1>
-          <p className="text-sm text-muted-foreground">
-            {t("partnerCoupons.subtitle" as MessageKey)}
+          <p className="font-body text-body-sm text-on-surface-muted">
+            Manage partner coupons, redemptions, and commissions.
           </p>
         </div>
         {isSuperAdmin ? (

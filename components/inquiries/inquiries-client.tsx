@@ -83,12 +83,14 @@ export function InquiriesClient() {
   }, []);
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold tracking-tight">{t("inquiries.title")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t("inquiries.subtitle")}
-        </p>
+    <div className="mx-auto flex max-w-[1440px] flex-col gap-6">
+      <header className="flex items-center justify-between gap-4">
+        <div>
+          <h1 className="font-headline text-headline-lg text-on-surface">Contacts</h1>
+          <p className="font-body text-body-sm text-on-surface-muted">
+            Manage landing page inquiries and support contact channels.
+          </p>
+        </div>
       </header>
       <TabsBar tab={tab} setTab={setTab} />
       {tab === "inquiries" ? (
@@ -103,7 +105,7 @@ export function InquiriesClient() {
 function TabsBar({ tab, setTab }: { tab: TabKey; setTab: (next: TabKey) => void }) {
   const { t } = useI18n();
   return (
-    <div className="flex w-fit items-center gap-1 rounded-xl border border-border bg-muted p-1">
+    <div className="flex w-fit items-center gap-1 rounded-sm border border-border bg-surface-card p-1">
       {(
         [
           { key: "inquiries", labelKey: "inquiries.tab.inquiries" },
@@ -116,10 +118,10 @@ function TabsBar({ tab, setTab }: { tab: TabKey; setTab: (next: TabKey) => void 
           onClick={() => setTab(entry.key)}
           aria-pressed={tab === entry.key}
           className={cn(
-            "rounded-lg px-4 py-1.5 text-sm font-medium transition-all",
+            "rounded-sm px-4 py-1.5 font-label text-label-md transition-all",
             tab === entry.key
-              ? "bg-background text-foreground shadow-sm"
-              : "text-muted-foreground hover:text-foreground",
+              ? "bg-primary text-on-primary"
+              : "text-on-surface-muted hover:text-on-surface",
           )}
         >
           {t(entry.labelKey)}

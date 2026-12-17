@@ -69,8 +69,8 @@ export function RolloutsClient() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-semibold tracking-tight">{t("rollouts.title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("rollouts.subtitle")}</p>
+          <h1 className="font-headline text-headline-lg text-on-surface">Rollouts</h1>
+          <p className="font-body text-body-sm text-on-surface-muted">Manage platform feature rollouts and staged deployments.</p>
         </div>
       </header>
 

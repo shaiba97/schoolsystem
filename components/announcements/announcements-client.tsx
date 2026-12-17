@@ -122,12 +122,14 @@ export function AnnouncementsClient() {
   }
 
   return (
-    <div className="flex flex-col gap-8">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold tracking-tight">{t("announcements.title")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t("announcements.subtitle")}
-        </p>
+    <div className="mx-auto flex max-w-[1440px] flex-col gap-6">
+      <header className="flex items-center justify-between gap-4">
+        <div>
+          <h1 className="font-headline text-headline-lg text-on-surface">Announcements</h1>
+          <p className="font-body text-body-sm text-on-surface-muted">
+            Publish and manage platform-wide announcements to all schools.
+          </p>
+        </div>
       </header>
 
       {error ? (

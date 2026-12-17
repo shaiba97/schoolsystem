@@ -18,18 +18,18 @@ function Metric({
   tone?: "warning" | "danger";
 }) {
   return (
-    <div className="flex flex-col gap-1 border-t px-1 pt-3">
-      <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+    <div className="flex flex-col gap-1 rounded-sm border border-border bg-surface-card p-4">
+      <p className="font-label text-label-sm uppercase tracking-wider text-on-surface-muted">
         {label}
       </p>
       <p
-        className={`font-mono text-2xl leading-tight tracking-tight ${
-          tone === "danger" ? "text-destructive" : tone === "warning" ? "text-amber-600 dark:text-amber-500" : ""
+        className={`font-stat text-stat-lg tabular-nums ${
+          tone === "danger" ? "text-error" : tone === "warning" ? "text-warning" : "text-on-surface"
         }`}
       >
         {value}
       </p>
-      <p className="text-xs text-muted-foreground">{hint}</p>
+      <p className="font-body text-body-sm text-on-surface-muted">{hint}</p>
     </div>
   );
 }

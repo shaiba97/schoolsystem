@@ -89,33 +89,43 @@ export function PlansClient() {
   const locked = subscriptions.filter((row) => row.lockStatus === "TERMINATED").length;
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold tracking-tight">{t("plans.title")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t("plans.subtitle")}
-        </p>
+    <div className="mx-auto flex max-w-[1440px] flex-col gap-6">
+      <header className="flex items-center justify-between gap-4">
+        <div>
+          <h1 className="font-headline text-headline-lg text-on-surface">Plan Tiers</h1>
+          <p className="font-body text-body-sm text-on-surface-muted">
+            Manage subscription tiers, active subscriptions, and upgrade requests across all schools.
+          </p>
+        </div>
       </header>
 
       {actionError ? (
-        <p role="alert" className="border-l-2 border-destructive pl-3 text-sm text-destructive">
-          {actionError}
-        </p>
+        <div className="rounded-sm border border-error bg-error-container p-3">
+          <p className="font-label text-label-md text-on-error-container">{actionError}</p>
+        </div>
       ) : null}
 
       {error ? (
-        <div className="border-t border-destructive/40 pt-4">
-          <p className="text-sm font-medium text-destructive">{t("plans.unavailable")}</p>
-          <p className="mt-1 text-sm text-muted-foreground">{error}</p>
+        <div className="rounded-sm border border-error bg-error-container p-4">
+          <p className="font-label text-label-md text-on-error-container">{t("plans.unavailable")}</p>
+          <p className="mt-1 font-body text-body-sm text-on-error-container">{error}</p>
         </div>
       ) : null}
 
       <Tabs value={tab} onValueChange={(value) => selectTab(String(value))}>
-        <TabsList variant="line" className="w-full justify-start">
-          <TabsTrigger value="overview">{t("plans.tab.overview")}</TabsTrigger>
-          <TabsTrigger value="subscriptions">{t("plans.tab.subscriptions")}</TabsTrigger>
-          <TabsTrigger value="tiers">{t("plans.tab.tiers")}</TabsTrigger>
-          <TabsTrigger value="requests">{t("plans.tab.requests")}</TabsTrigger>
+        <TabsList className="w-full justify-start rounded-sm border border-border bg-surface-card p-1">
+          <TabsTrigger value="overview" className="rounded-sm px-4 py-1.5 font-label text-label-md data-[state=active]:bg-primary data-[state=active]:text-on-primary">
+            {t("plans.tab.overview")}
+          </TabsTrigger>
+          <TabsTrigger value="subscriptions" className="rounded-sm px-4 py-1.5 font-label text-label-md data-[state=active]:bg-primary data-[state=active]:text-on-primary">
+            {t("plans.tab.subscriptions")}
+          </TabsTrigger>
+          <TabsTrigger value="tiers" className="rounded-sm px-4 py-1.5 font-label text-label-md data-[state=active]:bg-primary data-[state=active]:text-on-primary">
+            {t("plans.tab.tiers")}
+          </TabsTrigger>
+          <TabsTrigger value="requests" className="rounded-sm px-4 py-1.5 font-label text-label-md data-[state=active]:bg-primary data-[state=active]:text-on-primary">
+            {t("plans.tab.requests")}
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview">
@@ -188,18 +198,18 @@ export function PlansClient() {
 
         <TabsContent value="tiers">
           <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
-            <p className="text-sm text-muted-foreground">
+            <p className="font-body text-body-sm text-on-surface-muted">
               {t("plans.tiersHint")}
             </p>
             {isSuperAdmin ? (
-              <Button
+              <button
                 type="button"
-                size="sm"
                 onClick={() => setCreatingTier(true)}
+                className="inline-flex h-[34px] items-center gap-2 rounded-sm bg-primary-btn px-4 font-label text-label-md text-on-primary-btn hover:bg-primary"
               >
                 <Plus size={14} aria-hidden />
                 {t("plans.createTier")}
-              </Button>
+              </button>
             ) : null}
           </div>
           <TierCards

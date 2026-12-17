@@ -30,18 +30,18 @@ function Metric({
   tone?: "positive" | "negative";
 }) {
   return (
-    <div className="flex flex-col gap-1 border-t px-1 pt-3">
-      <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+    <div className="flex flex-col gap-1 rounded-sm border border-border bg-surface-card p-4">
+      <p className="font-label text-label-sm uppercase tracking-wider text-on-surface-muted">
         {label}
       </p>
       <p
-        className={`font-mono text-2xl leading-tight tracking-tight ${
-          tone === "negative" ? "text-destructive" : ""
+        className={`font-stat text-stat-lg tabular-nums ${
+          tone === "negative" ? "text-error" : "text-on-surface"
         }`}
       >
         {value}
       </p>
-      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+      {hint ? <p className="font-body text-body-sm text-on-surface-muted">{hint}</p> : null}
     </div>
   );
 }
@@ -89,7 +89,7 @@ export function OverviewPanel({
       </section>
 
       <section>
-        <h2 className="text-sm font-semibold">Country breakdown</h2>
+        <h2 className="font-headline text-title-md text-on-surface">Country breakdown</h2>
         <p className="mt-1 text-xs text-muted-foreground">
           Local income and costs in each market&apos;s own currency, with the net
           converted to USD at the current rate. A market appears once money moves
@@ -97,23 +97,23 @@ export function OverviewPanel({
         </p>
         <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {countries.map((country) => (
-            <li key={country.countryCode} className="flex flex-col gap-1 border-t pt-3">
+            <li key={country.countryCode} className="flex flex-col gap-1 rounded-sm border border-border bg-surface-card p-4">
               <div className="flex items-baseline gap-2">
-                <span className="truncate text-sm font-medium">{country.countryName}</span>
-                <span className="font-mono text-xs text-muted-foreground">
+                <span className="font-label text-label-lg text-on-surface">{country.countryName}</span>
+                <span className="font-body text-body-sm text-on-surface-muted">
                   {country.currency}
                 </span>
               </div>
-              <p className="font-mono text-lg">
+              <p className="font-stat text-label-lg text-on-surface tabular-nums">
                 {LOCAL.format(country.localIncome)}
-                <span className="ml-1 text-xs text-muted-foreground">income</span>
+                <span className="ml-1 font-body text-body-sm text-on-surface-muted">income</span>
               </p>
-              <p className="font-mono text-sm text-muted-foreground">
+              <p className="font-body text-body-sm text-on-surface-muted tabular-nums">
                 {LOCAL.format(country.localExpenses)} expenses
               </p>
               <p
-                className={`font-mono text-sm ${
-                  country.netProfitUsd < 0 ? "text-destructive" : "text-foreground"
+                className={`font-label text-label-md tabular-nums ${
+                  country.netProfitUsd < 0 ? "text-error" : "text-success"
                 }`}
               >
                 {USD.format(country.netProfitUsd)} net
@@ -124,7 +124,7 @@ export function OverviewPanel({
       </section>
 
       <section>
-        <h2 className="text-sm font-semibold">Consolidated P&amp;L</h2>
+        <h2 className="font-headline text-title-md text-on-surface">Consolidated P&L</h2>
         <div className="mt-3 border-t">
           <Table>
             <TableHeader>
