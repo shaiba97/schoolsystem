@@ -6,7 +6,14 @@ import { TenantDetailClient } from "@/components/tenants/tenant-detail-client";
 
 export const dynamic = "force-dynamic";
 
-const TABS = ["overview", "modules", "billing", "data"] as const;
+const TABS = [
+  "overview",
+  "staff",
+  "academics",
+  "financials",
+  "performance",
+  "subscription",
+] as const;
 type TabKey = (typeof TABS)[number];
 
 export default async function TenantDetailPage({

@@ -34,8 +34,8 @@ const ibmPlexArabic = IBM_Plex_Sans_Arabic({
 });
 
 export const metadata: Metadata = {
-  title: "Platform Console",
-  description: "Provider control plane: schools, licensing, health, and support",
+  title: "Edara Super Admin",
+  description: "Super admin platform console: schools, licensing, financials, and support",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

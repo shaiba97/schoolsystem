@@ -39,7 +39,7 @@ function emptyForm() {
   };
 }
 
-export function PartnerCouponsClient() {
+export function PartnerCouponsClient({ embedded = false }: { embedded?: boolean } = {}) {
   const { t } = useI18n();
   const [rows, setRows] = React.useState<PlatformCoupon[] | null>(null);
   const [loading, setLoading] = React.useState(true);
@@ -210,21 +210,31 @@ export function PartnerCouponsClient() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-headline text-headline-lg text-on-surface">
-            Partner Coupons
-          </h1>
-          <p className="font-body text-body-sm text-on-surface-muted">
-            Manage partner coupons, redemptions, and commissions.
-          </p>
-        </div>
-        {isSuperAdmin ? (
-          <Button size="sm" onClick={openCreate}>
-            {t("partnerCoupons.create" as MessageKey)}
-          </Button>
-        ) : null}
-      </header>
+      {embedded ? (
+        isSuperAdmin ? (
+          <div className="flex justify-end">
+            <Button size="sm" onClick={openCreate}>
+              {t("partnerCoupons.create" as MessageKey)}
+            </Button>
+          </div>
+        ) : null
+      ) : (
+        <header className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="font-headline text-headline-lg text-on-surface">
+              Partner Coupons
+            </h1>
+            <p className="font-body text-body-sm text-on-surface-muted">
+              Manage partner coupons, redemptions, and commissions.
+            </p>
+          </div>
+          {isSuperAdmin ? (
+            <Button size="sm" onClick={openCreate}>
+              {t("partnerCoupons.create" as MessageKey)}
+            </Button>
+          ) : null}
+        </header>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-border p-3">

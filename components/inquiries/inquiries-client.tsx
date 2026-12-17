@@ -84,14 +84,15 @@ export function InquiriesClient() {
 
   return (
     <div className="mx-auto flex max-w-[1440px] flex-col gap-6">
-      <header className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="font-headline text-headline-lg text-on-surface">Contacts</h1>
-          <p className="font-body text-body-sm text-on-surface-muted">
-            Manage landing page inquiries and support contact channels.
-          </p>
-        </div>
-      </header>
+      <div>
+        <h1 className="font-headline text-headline-lg-mobile text-on-surface md:text-headline-lg">
+          Contacts &amp; Inquiries
+        </h1>
+        <p className="font-body text-body-sm text-on-surface-muted">
+          Manage incoming landing-page inquiries and public support phone
+          numbers and emails.
+        </p>
+      </div>
       <TabsBar tab={tab} setTab={setTab} />
       {tab === "inquiries" ? (
         <InquiriesTab isSuperAdmin={isSuperAdmin} />
@@ -105,7 +106,7 @@ export function InquiriesClient() {
 function TabsBar({ tab, setTab }: { tab: TabKey; setTab: (next: TabKey) => void }) {
   const { t } = useI18n();
   return (
-    <div className="flex w-fit items-center gap-1 rounded-sm border border-border bg-surface-card p-1">
+    <div className="flex items-center gap-5 overflow-x-auto rounded-sm border border-border bg-surface-card px-5">
       {(
         [
           { key: "inquiries", labelKey: "inquiries.tab.inquiries" },
@@ -118,13 +119,18 @@ function TabsBar({ tab, setTab }: { tab: TabKey; setTab: (next: TabKey) => void 
           onClick={() => setTab(entry.key)}
           aria-pressed={tab === entry.key}
           className={cn(
-            "rounded-sm px-4 py-1.5 font-label text-label-md transition-all",
+            "inline-flex items-center gap-2 whitespace-nowrap border-b-2 py-3 font-label text-label-lg transition-colors",
             tab === entry.key
-              ? "bg-primary text-on-primary"
-              : "text-on-surface-muted hover:text-on-surface",
+              ? "border-primary text-on-surface"
+              : "border-transparent text-on-surface-muted hover:text-on-surface",
           )}
         >
           {t(entry.labelKey)}
+          {entry.key === "inquiries" ? (
+            <span className="rounded-full bg-error px-1.5 py-0.5 font-label text-label-sm text-on-error tabular-nums">
+              4 live
+            </span>
+          ) : null}
         </button>
       ))}
     </div>
@@ -273,23 +279,23 @@ function InquiriesTab({ isSuperAdmin }: { isSuperAdmin: boolean }) {
           <p className="mt-2 text-sm text-muted-foreground">{t("inquiries.empty")}</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border">
-          <table className="w-full text-sm">
-            <thead className="bg-muted text-start">
+        <div className="overflow-x-auto rounded-sm border border-border">
+          <table className="w-full text-start text-body-sm">
+            <thead className="border-b border-border bg-surface-subtle">
               <tr>
-                <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">{t("inquiries.col.received")}</th>
-                <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">{t("inquiries.col.contact")}</th>
-                <th className="hidden px-4 py-2.5 text-start font-medium text-muted-foreground md:table-cell">{t("inquiries.col.school")}</th>
-                <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">{t("inquiries.col.region")}</th>
-                <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">{t("inquiries.col.status")}</th>
+                <th className="px-3 py-3 text-start font-label text-label-md text-on-surface-muted">{t("inquiries.col.received")}</th>
+                <th className="px-3 py-3 text-start font-label text-label-md text-on-surface-muted">{t("inquiries.col.contact")}</th>
+                <th className="hidden px-3 py-3 text-start font-label text-label-md text-on-surface-muted md:table-cell">{t("inquiries.col.school")}</th>
+                <th className="px-3 py-3 text-start font-label text-label-md text-on-surface-muted">{t("inquiries.col.region")}</th>
+                <th className="px-3 py-3 text-start font-label text-label-md text-on-surface-muted">{t("inquiries.col.status")}</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-border">
               {rows.map((row) => (
                 <tr
                   key={row.id}
                   onClick={() => setDetail(row)}
-                  className="cursor-pointer border-t border-border transition-colors hover:bg-muted/60"
+                  className="cursor-pointer transition-colors hover:bg-surface-subtle"
                 >
                   <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
                     {formattedDateTime(row.createdAt)}

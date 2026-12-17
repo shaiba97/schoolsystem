@@ -4,157 +4,184 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Activity,
-  BadgeDollarSign,
-  Banknote,
   Building2,
-  Inbox,
+  Headset,
+  Landmark,
+  Layers,
   LayoutDashboard,
   LogOut,
-  Megaphone,
-  Plus,
-  Ticket,
-  SlidersHorizontal,
-  ScrollText,
-  ShieldCheck,
+  PanelLeftClose,
+  PanelLeftOpen,
+  User,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { useI18n } from "@/lib/i18n/locale-provider";
-import { LanguageToggle } from "@/components/portal/language-toggle";
-
-export type PlatformRole = "SUPER_ADMIN" | "SUPPORT";
+import { useSocket } from "@/lib/socket/use-socket";
 
 export type NavItem = { href: string; labelKey: MessageKey; icon: typeof LayoutDashboard };
 
-export type NavSection = {
-  titleKey: MessageKey;
-  roles: PlatformRole[];
-  items: NavItem[];
-};
-
-export const NAV_SECTIONS: NavSection[] = [
-  {
-    titleKey: "nav.section.overview",
-    roles: ["SUPER_ADMIN", "SUPPORT"],
-    items: [{ href: "/dashboard", labelKey: "nav.dashboard", icon: LayoutDashboard }],
-  },
-  {
-    titleKey: "nav.section.schools",
-    roles: ["SUPER_ADMIN", "SUPPORT"],
-    items: [
-      { href: "/tenants", labelKey: "nav.schoolDirectory", icon: Building2 },
-      { href: "/tenants/new", labelKey: "nav.provisionSchool", icon: Plus },
-    ],
-  },
-  {
-    titleKey: "nav.section.support",
-    roles: ["SUPER_ADMIN", "SUPPORT"],
-    items: [{ href: "/inquiries", labelKey: "nav.inquiries", icon: Inbox }],
-  },
-  {
-    titleKey: "nav.section.platformOperations",
-    roles: ["SUPER_ADMIN"],
-    items: [
-      { href: "/plans", labelKey: "nav.plans", icon: BadgeDollarSign },
-      { href: "/financials", labelKey: "nav.financials", icon: Banknote },
-      { href: "/partner-coupons", labelKey: "nav.partnerCoupons", icon: Ticket },
-      { href: "/rollouts", labelKey: "nav.rollouts", icon: SlidersHorizontal },
-      { href: "/announcements", labelKey: "nav.announcements", icon: Megaphone },
-      { href: "/audit", labelKey: "nav.audit", icon: ScrollText },
-    ],
-  },
-  {
-    titleKey: "nav.section.system",
-    roles: ["SUPER_ADMIN", "SUPPORT"],
-    items: [{ href: "/health", labelKey: "nav.health", icon: Activity }],
-  },
+/** Primary navigation — mirrors the Edara super admin design. */
+export const NAV_ITEMS: NavItem[] = [
+  { href: "/dashboard", labelKey: "shell.nav.dashboard", icon: LayoutDashboard },
+  { href: "/tenants", labelKey: "shell.nav.schools", icon: Building2 },
+  { href: "/plans", labelKey: "shell.nav.plans", icon: Layers },
+  { href: "/financials", labelKey: "shell.nav.financials", icon: Landmark },
+  { href: "/inquiries", labelKey: "shell.nav.contacts", icon: Headset },
+  { href: "/profile", labelKey: "shell.nav.profile", icon: User },
 ];
 
-function sectionVisible(section: NavSection, roles: PlatformRole[] | null): boolean {
-  if (!roles) return false;
-  return section.roles.some((role) => roles.includes(role));
+export function isNavActive(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function NavLinks({ roles }: { roles: PlatformRole[] | null }) {
+export function PortalNavLinks({
+  onNavigate,
+  collapsed = false,
+}: {
+  onNavigate?: () => void;
+  collapsed?: boolean;
+}) {
   const pathname = usePathname();
   const { t } = useI18n();
 
   return (
-    <>
-      {NAV_SECTIONS.filter((section) => sectionVisible(section, roles)).map((section) => (
-        <div key={section.titleKey}>
-          <p className="px-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-            {t(section.titleKey)}
-          </p>
-          <div className="mt-1 flex flex-col gap-1">
-            {section.items.map((item) => {
-              const active =
-                pathname === item.href ||
-                (item.href !== "/tenants/new" && pathname.startsWith(`${item.href}/`));
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                    active
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                  )}
-                >
-                  <Icon size={18} aria-hidden />
-                  {t(item.labelKey)}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      ))}
-    </>
+    <nav
+      aria-label={t("shell.navigation")}
+      className={cn("flex flex-col gap-1 p-3", collapsed && "px-2")}
+    >
+      {NAV_ITEMS.map((item) => {
+        const active = isNavActive(pathname, item.href);
+        const Icon = item.icon;
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={onNavigate}
+            aria-current={active ? "page" : undefined}
+            title={collapsed ? t(item.labelKey) : undefined}
+            className={cn(
+              "flex h-[38px] items-center gap-3 rounded-sm px-3 font-label text-label-lg transition-colors",
+              collapsed && "justify-center px-0",
+              active
+                ? "bg-primary text-on-primary"
+                : "text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface",
+            )}
+          >
+            <Icon size={18} aria-hidden className="shrink-0" />
+            {!collapsed && <span>{t(item.labelKey)}</span>}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+export function LiveStatus({ className }: { className?: string }) {
+  const { t } = useI18n();
+  const { socket, connected } = useSocket();
+  const live = connected || !socket;
+
+  return (
+    <div className={cn("flex items-center gap-2", className)}>
+      <span
+        className={cn(
+          "inline-block size-2 rounded-full",
+          live ? "bg-success" : "bg-warning",
+        )}
+        role="status"
+        aria-label={live ? t("shell.liveConnected") : t("shell.liveStandby")}
+      />
+      <span className="font-label text-label-sm text-on-surface-muted">
+        {live ? t("shell.liveConnected") : t("shell.liveStandby")}
+      </span>
+    </div>
   );
 }
 
 export function Sidebar() {
-  const [roles, setRoles] = React.useState<PlatformRole[] | null>(null);
-
-  React.useEffect(() => {
-    try {
-      const raw = window.sessionStorage.getItem("sys_roles");
-      setRoles(raw ? (JSON.parse(raw) as PlatformRole[]) : []);
-    } catch {
-      setRoles([]);
-    }
-  }, []);
-
+  const [collapsed, setCollapsed] = React.useState(false);
   const { t } = useI18n();
 
   return (
-    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-e bg-background p-4 md:flex print:hidden">
-      <div className="flex items-center gap-2 px-2">
-        <ShieldCheck size={18} className="text-muted-foreground" aria-hidden />
-        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          {t("nav.platformConsole")}
-        </p>
+    <aside
+      className={cn(
+        "sticky top-0 hidden h-screen shrink-0 flex-col justify-between border-e border-border bg-surface-card transition-[width] duration-150 md:flex print:hidden",
+        collapsed ? "w-16" : "w-[240px]",
+      )}
+    >
+      <div>
+        <div
+          className={cn(
+            "flex h-14 items-center justify-between border-b border-border px-4",
+            collapsed && "justify-center px-0",
+          )}
+        >
+          <Link href="/dashboard" className="flex items-center gap-2">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-sm bg-primary font-headline text-label-md text-on-primary">
+              E
+            </span>
+            {!collapsed && (
+              <span className="flex flex-col leading-tight">
+                <span className="font-headline text-label-lg text-on-surface">
+                  {t("shell.brand")}
+                </span>
+                <span className="font-label text-label-sm text-on-surface-muted">
+                  {t("shell.superAdmin")}
+                </span>
+              </span>
+            )}
+          </Link>
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={() => setCollapsed(true)}
+              aria-label={t("shell.collapse")}
+              className="flex size-7 items-center justify-center rounded-sm text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface"
+            >
+              <PanelLeftClose size={18} aria-hidden className="rtl:rotate-180" />
+            </button>
+          )}
+        </div>
+        {collapsed && (
+          <button
+            type="button"
+            onClick={() => setCollapsed(false)}
+            aria-label={t("shell.collapse")}
+            className="mx-auto mt-2 flex size-7 items-center justify-center rounded-sm text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface"
+          >
+            <PanelLeftOpen size={18} aria-hidden className="rtl:rotate-180" />
+          </button>
+        )}
+        <PortalNavLinks collapsed={collapsed} />
       </div>
-      <nav aria-label="Platform console" className="mt-4 flex flex-1 flex-col gap-4 overflow-y-auto">
-        <NavLinks roles={roles} />
-      </nav>
-      <div className="flex items-center justify-between gap-2 border-t pt-3">
-        <LanguageToggle />
-        <LogoutButton />
+      <div
+        className={cn(
+          "flex items-center border-t border-border p-4",
+          collapsed && "justify-center p-3",
+        )}
+      >
+        {collapsed ? (
+          <LiveStatusDot />
+        ) : (
+          <LiveStatus />
+        )}
       </div>
     </aside>
   );
 }
 
-export function MobileNav({ roles, onNavigate }: { roles: PlatformRole[] | null; onNavigate: () => void }) {
+function LiveStatusDot() {
+  const { t } = useI18n();
+  const { socket, connected } = useSocket();
+  const live = connected || !socket;
   return (
-    <div className="flex flex-col gap-4" onClick={onNavigate}>
-      <NavLinks roles={roles} />
-    </div>
+    <span
+      className={cn("inline-block size-2 rounded-full", live ? "bg-success" : "bg-warning")}
+      role="status"
+      aria-label={live ? t("shell.liveConnected") : t("shell.liveStandby")}
+      title={live ? t("shell.liveConnected") : t("shell.liveStandby")}
+    />
   );
 }
 
@@ -183,12 +210,12 @@ export function LogoutButton({ className }: { className?: string }) {
       type="button"
       onClick={() => void logout()}
       className={cn(
-        "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+        "flex items-center gap-3 rounded-sm px-3 py-2 text-start font-label text-label-lg text-on-surface-muted transition-colors hover:bg-surface-subtle hover:text-on-surface",
         className,
       )}
     >
       <LogOut size={18} aria-hidden />
-      {t("common.signOut")}
+      {t("shell.signOut")}
     </button>
   );
 }

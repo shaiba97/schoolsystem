@@ -1,57 +1,94 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, ShieldCheck, X } from "lucide-react";
-import { MobileNav, type PlatformRole } from "@/components/portal/sidebar";
-import { useI18n } from "@/lib/i18n/locale-provider";
+import { Bell, Menu, X } from "lucide-react";
+import { PortalNavLinks, LiveStatus } from "@/components/portal/sidebar";
 import { LanguageToggle } from "@/components/portal/language-toggle";
+import { useI18n } from "@/lib/i18n/locale-provider";
 
 export function MobileTopBar() {
   const pathname = usePathname();
   const { t } = useI18n();
   const [open, setOpen] = React.useState(false);
-  const [roles, setRoles] = React.useState<PlatformRole[] | null>(null);
-
-  React.useEffect(() => {
-    try {
-      const raw = window.sessionStorage.getItem("sys_roles");
-      setRoles(raw ? (JSON.parse(raw) as PlatformRole[]) : []);
-    } catch {
-      setRoles([]);
-    }
-  }, []);
 
   React.useEffect(() => {
     setOpen(false);
   }, [pathname]);
 
   return (
-    <div className="fixed inset-x-0 top-0 z-40 border-b bg-background/95 backdrop-blur print:hidden md:hidden">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4">
-        <button
-          type="button"
-          onClick={() => setOpen((current) => !current)}
-          aria-expanded={open}
-          aria-label={open ? "Close menu" : "Open menu"}
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-        >
-          {open ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
-        </button>
-        <ShieldCheck size={20} className="shrink-0 text-muted-foreground" aria-hidden />
-        <p className="min-w-0 flex-1 truncate text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          {t("nav.platformConsole")}
-        </p>
-        <LanguageToggle />
-      </div>
+    <>
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-surface-card px-4 md:hidden print:hidden">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label={t("shell.openMenu")}
+            aria-expanded={open}
+            className="flex size-9 items-center justify-center rounded-sm border border-border text-on-surface"
+          >
+            <Menu size={20} aria-hidden />
+          </button>
+          <Link
+            href="/dashboard"
+            className="font-headline text-title-md text-on-surface"
+          >
+            {t("shell.brand")}
+          </Link>
+        </div>
+        <div className="flex items-center gap-2">
+          <span
+            className="size-2 rounded-full bg-success"
+            title={t("shell.liveConnected")}
+            aria-hidden
+          />
+          <LanguageToggle />
+          <button
+            type="button"
+            aria-label={t("shell.notifications")}
+            className="relative flex size-9 items-center justify-center rounded-sm border border-border text-on-surface"
+          >
+            <Bell size={18} aria-hidden />
+            <span
+              aria-hidden
+              className="absolute -end-1 -top-1 flex size-4 items-center justify-center rounded-full bg-error font-label text-[10px] text-on-error tabular-nums"
+            >
+              9
+            </span>
+          </button>
+        </div>
+      </header>
+
       {open && (
-        <nav
-          aria-label="Platform console"
-          className="max-h-[70vh] overflow-y-auto border-t bg-background px-4 py-3"
-        >
-          <MobileNav roles={roles} onNavigate={() => setOpen(false)} />
-        </nav>
+        <div className="fixed inset-0 z-50 md:hidden">
+          <button
+            type="button"
+            aria-label={t("shell.closeMenu")}
+            className="absolute inset-0 bg-primary/40"
+            onClick={() => setOpen(false)}
+          />
+          <div className="absolute inset-y-0 start-0 flex w-[260px] flex-col border-e border-border bg-surface-card">
+            <div className="flex h-14 items-center justify-between border-b border-border px-4">
+              <span className="font-headline text-title-md text-on-surface">
+                {t("shell.brand")} {t("shell.superAdmin")}
+              </span>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label={t("shell.closeMenu")}
+                className="flex size-7 items-center justify-center rounded-sm text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface"
+              >
+                <X size={18} aria-hidden />
+              </button>
+            </div>
+            <PortalNavLinks onNavigate={() => setOpen(false)} />
+            <div className="mt-auto border-t border-border p-4">
+              <LiveStatus />
+            </div>
+          </div>
+        </div>
       )}
-    </div>
+    </>
   );
 }

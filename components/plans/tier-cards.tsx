@@ -1,10 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Pencil, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import type { PlatformTier } from "@/lib/api/plan-types";
 import { monthlyEquivalent } from "@/lib/api/plan-types";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,22 +27,15 @@ const PORTALS = [
   "RECEPTION",
 ];
 
-/** Human labels for the feature keys the catalogue grants. */
-const FEATURE_LABELS: Record<string, string> = {
-  standardAttendance: "Standard attendance",
-  timetable: "Timetable",
-  examinations: "Examinations",
-  reportCards: "Basic report cards",
-  guardianPortal: "Guardian portal",
-  whatsappAttendance: "WhatsApp attendance",
-  smsAttendance: "SMS attendance",
-  financialInstallments: "Financial installments",
-  payroll: "Payroll",
-  busTracking: "Real-time bus tracking",
-  gccTaxReceipts: "ZATCA / GCC tax receipts",
-  bespokeConfiguration: "Bespoke configuration",
-  databaseIsolation: "Database isolation",
-  dedicatedSla: "Dedicated SLA",
+const PORTAL_LABELS: Record<string, string> = {
+  ADMIN: "Admin",
+  ACADEMIC: "Academic Affairs",
+  FINANCIAL: "Financial Affairs",
+  TEACHER: "Teacher",
+  GUARDIAN: "Guardian",
+  STUDENT: "Student",
+  TRANSPORT: "Transportation",
+  RECEPTION: "Reception",
 };
 
 const USD = new Intl.NumberFormat("en-US", {
@@ -66,11 +58,13 @@ function priceLabel(tier: PlatformTier) {
 
 export function TierCards({
   tiers,
+  counts,
   isSuperAdmin,
   onUpdate,
   onDelete,
 }: {
   tiers: PlatformTier[];
+  counts: Record<string, number>;
   isSuperAdmin: boolean;
   onUpdate: (id: string, input: Record<string, unknown>) => void;
   onDelete: (id: string) => void;
@@ -80,114 +74,111 @@ export function TierCards({
 
   if (tiers.length === 0) {
     return (
-      <p className="pt-4 text-sm text-muted-foreground">
-        No tiers are defined yet. Run the plan seed to load the catalogue.
-      </p>
+      <div className="rounded-sm border border-border bg-surface-card p-8 text-center">
+        <p className="font-label text-label-lg text-on-surface">
+          No plan tiers yet
+        </p>
+        <p className="mt-1 font-body text-body-sm text-on-surface-muted">
+          Create a tier to make it available to schools.
+        </p>
+      </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-4 pt-4">
-      <ul className="grid gap-4 md:grid-cols-2">
-        {tiers.map((tier) => (
-          <li key={tier.id} className="flex flex-col gap-4 rounded-sm border border-border bg-surface-card p-5">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h3 className="font-headline text-title-md text-on-surface">{tier.name}</h3>
-                <p className="font-body text-body-sm text-on-surface-muted">{tier.target}</p>
-              </div>
-              <span className="inline-flex rounded-full bg-surface-muted px-2 py-0.5 font-label text-label-sm text-on-surface-muted">
-                {tier.code}
-              </span>
-            </div>
-
-            <div className="flex flex-col gap-0.5">
-              {tier.price > 0 ? (
-                <>
-                  <p className="font-stat text-stat-lg text-on-surface tabular-nums">
-                    {USD_CENTS.format(monthlyEquivalent(tier.price))}
-                    <span className="ml-1 font-body text-body-sm text-on-surface-muted">
-                      / month
-                    </span>
-                  </p>
-                  <p className="font-body text-body-sm text-on-surface-muted">
-                    {USD.format(tier.price)} billed yearly · a year is the shortest
-                    term
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="font-stat text-stat-lg text-on-surface">Quote based</p>
-                  <p className="font-body text-body-sm text-on-surface-muted">
-                    The agreed yearly rate is carried by the licence that quotes it
-                  </p>
-                </>
-              )}
-            </div>
-
-            <div>
-              <p className="mb-1 font-label text-label-sm uppercase tracking-wider text-on-surface-muted">
-                Portals
-              </p>
-              <div className="flex flex-wrap gap-1">
-                {PORTALS.map((portal) => {
-                  const included = tier.includedModules.includes(portal);
-                  return (
-                    <span
-                      key={portal}
-                      className={`inline-flex rounded-full px-2 py-0.5 font-label text-label-sm ${
-                        included
-                          ? "bg-success-container text-on-success-container"
-                          : "bg-surface-muted text-on-surface-muted opacity-60"
-                      }`}
-                    >
-                      {portal.toLowerCase()}
-                    </span>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div>
-              <p className="mb-1 font-label text-label-sm uppercase tracking-wider text-on-surface-muted">
-                Features
-              </p>
-              <div className="flex flex-wrap gap-1">
-                {Object.entries(tier.features).map(([key, value]) => (
+    <>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {tiers.map((tier) => {
+          const portals = tier.includedModules.map(
+            (module) => PORTAL_LABELS[module] ?? module,
+          );
+          const featureLevels =
+            typeof tier.features.levels === "number"
+              ? tier.features.levels
+              : typeof tier.features.educationalLevels === "number"
+                ? tier.features.educationalLevels
+                : 5;
+          const monthly = tier.monthlyPrice || monthlyEquivalent(tier.price);
+          return (
+            <article
+              key={tier.id}
+              className="flex flex-col justify-between gap-4 rounded-sm border border-border bg-surface-card p-5"
+            >
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-headline text-title-md text-on-surface">
+                    {tier.name}
+                  </h3>
                   <span
-                    key={key}
-                    className="inline-flex rounded-full bg-surface-subtle px-2 py-0.5 font-label text-label-sm text-on-surface"
+                    className={
+                      tier.isActive
+                        ? "rounded-full bg-success-container px-2 py-1 font-label text-label-sm text-on-success-container"
+                        : "rounded-full bg-surface-muted px-2 py-1 font-label text-label-sm text-on-surface-muted"
+                    }
                   >
-                    {FEATURE_LABELS[key] ?? key}
-                    {typeof value === "number" ? `: ${value}` : ""}
+                    {tier.isActive ? "Active" : "Archived"}
                   </span>
-                ))}
+                </div>
+                <p className="font-body text-body-sm text-on-surface-muted">
+                  {tier.target ?? "General purpose school package."}
+                </p>
+                <div className="flex items-baseline gap-2 pt-1">
+                  <span className="font-stat text-headline-lg tabular-nums text-on-surface">
+                    {tier.price > 0 ? USD.format(Math.round(monthly)) : "Quote"}
+                  </span>
+                  <span className="font-body text-body-sm text-on-surface-muted">
+                    {tier.price > 0
+                      ? `/mo · ${USD.format(tier.price)}/yr`
+                      : "based"}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-1 border-t border-border pt-2 font-body text-body-sm">
+                  <div>
+                    <strong className="font-label text-on-surface">
+                      Levels ({featureLevels}):
+                    </strong>{" "}
+                    <span className="text-on-surface-muted">
+                      Kindergarten, Elementary, Intermediate, Secondary,
+                      University
+                    </span>
+                  </div>
+                  <div>
+                    <strong className="font-label text-on-surface">
+                      Portals ({portals.length}):
+                    </strong>{" "}
+                    <span className="text-on-surface-muted">
+                      {portals.length > 0 ? portals.join(", ") : "None"}
+                    </span>
+                  </div>
+                  <div className="tabular-nums text-on-surface-muted">
+                    {counts[tier.id] ?? 0} active schools
+                  </div>
+                </div>
               </div>
-            </div>
 
-            {isSuperAdmin ? (
-              <div className="mt-auto flex gap-2 border-t border-border pt-3">
-                <button
-                  type="button"
-                  onClick={() => setEditing(tier)}
-                  className="inline-flex h-[32px] items-center gap-1 rounded-sm border border-border bg-surface-card px-3 font-label text-label-md text-on-surface hover:bg-surface-subtle"
-                >
-                  <Pencil size={14} aria-hidden />
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDeleting(tier)}
-                  className="inline-flex h-[32px] items-center gap-1 rounded-sm border border-error bg-surface-card px-3 font-label text-label-md text-error hover:bg-error-container"
-                >
-                  <Trash2 size={14} aria-hidden />
-                  Delete
-                </button>
-              </div>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+              {isSuperAdmin ? (
+                <div className="flex gap-2 border-t border-border pt-3">
+                  <button
+                    type="button"
+                    onClick={() => setEditing(tier)}
+                    className="h-[38px] flex-1 rounded-sm border border-border font-label text-label-md text-on-surface hover:border-border-strong"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleting(tier)}
+                    className="inline-flex h-[38px] items-center gap-1 rounded-sm border border-border px-3 font-label text-label-md text-error"
+                  >
+                    <Trash2 size={14} aria-hidden />
+                    Delete
+                  </button>
+                </div>
+              ) : null}
+            </article>
+          );
+        })}
+      </div>
 
       {editing ? (
         <EditTierDialog
@@ -210,7 +201,7 @@ export function TierCards({
           }}
         />
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -235,14 +226,14 @@ function DeleteTierDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <dl className="grid gap-1 border-t pt-3 text-sm">
+        <dl className="grid gap-1 border-t border-border pt-3 text-sm">
           <div className="flex items-center justify-between gap-4">
-            <dt className="text-muted-foreground">Tier</dt>
-            <dd className="font-mono text-xs">{tier.code}</dd>
+            <dt className="text-on-surface-muted">Tier</dt>
+            <dd className="font-label text-label-md">{tier.code}</dd>
           </div>
           <div className="flex items-center justify-between gap-4">
-            <dt className="text-muted-foreground">Price</dt>
-            <dd className="text-sm">{priceLabel(tier)}</dd>
+            <dt className="text-on-surface-muted">Price</dt>
+            <dd className="font-label text-label-md">{priceLabel(tier)}</dd>
           </div>
         </dl>
 
@@ -305,12 +296,12 @@ function EditTierDialog({
               value={price}
               onChange={(event) => setPrice(event.target.value)}
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-on-surface-muted">
               What the school pays for a year, whatever its size.{" "}
               {yearly > 0 ? (
                 <>
-                  That is {USD_CENTS.format(monthly)} a month. Zero means the tier is
-                  priced on request.
+                  That is {USD_CENTS.format(monthly)} a month. Zero means the
+                  tier is priced on request.
                 </>
               ) : (
                 "Zero means the tier is priced on request."
@@ -328,11 +319,6 @@ function EditTierDialog({
               value={durationDays}
               onChange={(event) => setDurationDays(event.target.value)}
             />
-            <p className="text-xs text-muted-foreground">
-              365 gives a year. A two year renewal runs twice this long. The
-              licence ends on its end date and the school is locked until it is
-              renewed.
-            </p>
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -345,18 +331,34 @@ function EditTierDialog({
           </div>
 
           <div>
-            <p className="text-xs font-medium">Included portals</p>
-            <div className="mt-1 flex flex-wrap gap-1">
+            <p className="font-label text-label-md text-on-surface">
+              Included portals
+            </p>
+            <p className="mb-1 font-body text-body-sm text-on-surface-muted">
+              At least one portal is required.
+            </p>
+            <div className="flex flex-wrap gap-2">
               {PORTALS.map((portal) => (
-                <Button
+                <button
                   key={portal}
                   type="button"
-                  size="sm"
-                  variant={modules.includes(portal) ? "default" : "outline"}
                   onClick={() => toggle(portal)}
+                  className={
+                    modules.includes(portal)
+                      ? "flex items-center gap-2 rounded-sm border border-primary px-2 py-1 font-body text-body-sm"
+                      : "flex items-center gap-2 rounded-sm border border-border px-2 py-1 font-body text-body-sm text-on-surface-muted"
+                  }
                 >
-                  {portal.toLowerCase()}
-                </Button>
+                  <span
+                    aria-hidden
+                    className={
+                      modules.includes(portal)
+                        ? "size-2 rounded-full bg-primary"
+                        : "size-2 rounded-full border border-border-strong"
+                    }
+                  />
+                  {PORTAL_LABELS[portal] ?? portal}
+                </button>
               ))}
             </div>
           </div>
@@ -368,6 +370,7 @@ function EditTierDialog({
           </Button>
           <Button
             type="button"
+            disabled={modules.length === 0}
             onClick={() =>
               onSubmit({
                 price: yearly,

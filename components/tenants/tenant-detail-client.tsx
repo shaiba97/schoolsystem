@@ -1,56 +1,147 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  Lock,
+  Search,
+} from "lucide-react";
 import { ApiError, systemApiFetch } from "@/lib/api/client";
 import { useI18n } from "@/lib/i18n/locale-provider";
-import {
-  PORTAL_MODULES,
-  type PlatformTenantDetail,
-  type PortalModuleName,
+import type {
+  PlatformTenantDetail,
+  PortalModuleName,
 } from "@/lib/api/platform-types";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
-const TABS = ["overview", "modules", "billing", "data"] as const;
+const TABS = [
+  "overview",
+  "staff",
+  "academics",
+  "financials",
+  "performance",
+  "subscription",
+] as const;
 type TabKey = (typeof TABS)[number];
+
+const TAB_LABELS: Record<TabKey, string> = {
+  overview: "Overview",
+  staff: "Staff",
+  academics: "Academics",
+  financials: "Financials",
+  performance: "Performance",
+  subscription: "Subscription",
+};
+
+const PORTAL_LABELS: Record<string, string> = {
+  ADMIN: "Admin",
+  ACADEMIC: "Academic Affairs",
+  STUDENT: "Student",
+  TEACHER: "Teacher",
+  GUARDIAN: "Guardian",
+  FINANCIAL: "Financial Affairs",
+  TRANSPORT: "Transportation",
+  RECEPTION: "Reception",
+};
 
 const STATUS_BADGE: Record<
   PlatformTenantDetail["status"],
-  { label: string; cls: string }
+  { label: string; cls: string; dot: string }
 > = {
-  ACTIVE: { label: "ACTIVE", cls: "bg-success-container text-on-success-container" },
-  TRIAL: { label: "TRIAL", cls: "bg-warning-container text-on-warning-container" },
-  PENDING: { label: "PENDING", cls: "bg-surface-muted text-on-surface-muted" },
-  SUSPENDED: { label: "SUSPENDED", cls: "bg-error-container text-on-error-container" },
-  ARCHIVED: { label: "ARCHIVED", cls: "bg-surface-muted text-on-surface-muted" },
+  ACTIVE: {
+    label: "Active",
+    cls: "bg-success-container text-on-success-container",
+    dot: "bg-success",
+  },
+  TRIAL: {
+    label: "Free Trial",
+    cls: "bg-warning-container text-on-warning-container",
+    dot: "bg-warning",
+  },
+  PENDING: {
+    label: "Pending",
+    cls: "border border-border bg-surface-muted text-on-surface",
+    dot: "bg-on-surface",
+  },
+  SUSPENDED: {
+    label: "Suspended",
+    cls: "bg-error-container text-on-error-container",
+    dot: "bg-error",
+  },
+  ARCHIVED: {
+    label: "Terminated",
+    cls: "bg-error-container text-on-error-container",
+    dot: "bg-error",
+  },
 };
 
-const CURRENCY = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
+const SAMPLE_STAFF = [
+  {
+    id: "STF-0418",
+    name: "Dr. Khalid Al-Harbi",
+    position: "School Principal",
+    department: "Administration",
+    phone: "+966 50 482 1920",
+  },
+  {
+    id: "STF-0419",
+    name: "Amina Al-Qahtani",
+    position: "Senior Mathematics Teacher",
+    department: "Secondary Academics",
+    phone: "+966 55 319 8841",
+  },
+];
 
-function formatDate(value: string | null) {
+const ACADEMIC_SUBTABS = [
+  "Exams & Results",
+  "Teachers",
+  "Students",
+  "Guardians",
+  "Classes",
+  "Attendance",
+] as const;
+
+const FINANCE_SUBTABS = [
+  "Fees per grade",
+  "Paid students",
+  "Installments",
+  "Staff salaries",
+  "Income & expenses",
+] as const;
+
+function formatDate(value: string | null | undefined) {
   if (!value) return "—";
-  return new Date(value).toISOString().slice(0, 10);
+  try {
+    return new Date(value).toISOString().slice(0, 10);
+  } catch {
+    return value;
+  }
 }
 
-function formatTimestamp(value: string) {
-  return new Date(value).toISOString().replace("T", " ").slice(0, 16);
+function initials(name: string) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "S";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return `${words[0][0]}${words[1][0]}`.toUpperCase();
 }
 
-function Field({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="flex items-center justify-between border-b border-border py-2.5">
-      <dt className="font-body text-body-sm text-on-surface-muted">{label}</dt>
-      <dd className="font-label text-label-md text-on-surface">{value}</dd>
-    </div>
-  );
-}
+type ConfirmAction = {
+  title: string;
+  desc: string;
+  tone?: "danger" | "default";
+  run?: () => void;
+};
 
 export function TenantDetailClient({
   initialTenant,
@@ -66,6 +157,11 @@ export function TenantDetailClient({
   const [error, setError] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState<string | null>(null);
   const [isSuperAdmin, setIsSuperAdmin] = React.useState(false);
+  const [confirm, setConfirm] = React.useState<ConfirmAction | null>(null);
+  const [now] = React.useState(() => Date.now());
+  const [staffQuery, setStaffQuery] = React.useState("");
+  const [academicSub, setAcademicSub] = React.useState<string>("Exams & Results");
+  const [financeSub, setFinanceSub] = React.useState<string>("Fees per grade");
 
   React.useEffect(() => {
     try {
@@ -78,10 +174,11 @@ export function TenantDetailClient({
   }, []);
 
   function selectTab(next: string) {
-    const value = (TABS as readonly string[]).includes(next) ? (next as TabKey) : "overview";
+    const value = (TABS as readonly string[]).includes(next)
+      ? (next as TabKey)
+      : "overview";
     setTab(value);
-    const url = `/tenants/${tenant.id}?tab=${value}`;
-    window.history.replaceState(null, "", url);
+    window.history.replaceState(null, "", `/tenants/${tenant.id}?tab=${value}`);
   }
 
   async function run(key: string, action: () => Promise<void>) {
@@ -98,347 +195,843 @@ export function TenantDetailClient({
 
   function changeStatus(next: PlatformTenantDetail["status"]) {
     return run("status", async () => {
-      const result = await systemApiFetch<{ id: string; status: PlatformTenantDetail["status"] }>(
-        `/platform/tenants/${tenant.id}/status`,
-        { method: "PATCH", body: JSON.stringify({ status: next }) },
-      );
+      const result = await systemApiFetch<{
+        id: string;
+        status: PlatformTenantDetail["status"];
+      }>(`/platform/tenants/${tenant.id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: next }),
+      });
       setTenant((current) => ({ ...current, status: result.status }));
       router.refresh();
     });
   }
 
-  function toggleModule(module: PortalModuleName, enabled: boolean) {
-    return run(`module:${module}`, async () => {
-      const result = await systemApiFetch<{ module: string; enabled: boolean }>(
-        `/platform/tenants/${tenant.id}/modules/${module}`,
-        { method: "PATCH", body: JSON.stringify({ enabled }) },
-      );
-      setTenant((current) => ({
-        ...current,
-        modules: current.modules.map((row) =>
-          row.module === module ? { ...row, enabled: result.enabled } : row,
-        ),
-      }));
-    });
-  }
-
-  function toggleFlag(key: string, enabled: boolean) {
-    return run(`flag:${key}`, async () => {
-      const result = await systemApiFetch<{ key: string; enabled: boolean }>(
-        `/platform/tenants/${tenant.id}/flags/${encodeURIComponent(key)}`,
-        { method: "PATCH", body: JSON.stringify({ enabled }) },
-      );
-      setTenant((current) => ({
-        ...current,
-        featureFlags: current.featureFlags.map((row) =>
-          row.key === key ? { ...row, enabled: result.enabled } : row,
-        ),
-      }));
-    });
-  }
-
-  function restoreSchool() {
-    return run("status", async () => {
-      const result = await systemApiFetch<{ id: string; status: string }>(
-        `/platform/tenants/${tenant.id}/unarchive`,
-        { method: "POST" },
-      );
-      setTenant((current) => ({ ...current, status: result.status as typeof current.status }));
-      router.refresh();
-    });
-  }
-
   const badge = STATUS_BADGE[tenant.status];
-  const enabledModules = tenant.modules.filter((r) => r.enabled).length;
+  const enabledModules = tenant.modules
+    .filter((row) => row.enabled)
+    .map((row) => row.module as PortalModuleName);
+  const license = tenant.licenses[0] ?? null;
+  const planName =
+    license?.plan.name ??
+    (tenant.status === "TRIAL" ? "Free Trial (All 7 Portals)" : "No active plan");
+
+  // Trial / subscription progress
+  const created = new Date(tenant.createdAt).getTime();
+  const trialDay =
+    Number.isNaN(created)
+      ? 1
+      : Math.min(32, Math.max(1, Math.floor((now - created) / 86_400_000) + 1));
+  const trialEndsAt =
+    Number.isNaN(created)
+      ? null
+      : new Date(created + 32 * 86_400_000).toISOString();
+  const trialDaysLeft = Math.max(0, 32 - trialDay);
+
+  const expiresAt = license?.expiresAt ?? null;
+  const daysToExpiry = expiresAt
+    ? Math.max(
+        0,
+        Math.ceil((new Date(expiresAt).getTime() - now) / 86_400_000),
+      )
+    : null;
+
+  const isTrialRunning = tenant.status === "TRIAL" && trialDay <= 32;
+  const isTrialEnded = tenant.status === "ARCHIVED" || tenant.status === "SUSPENDED";
+  const isExpiringSoon =
+    tenant.status === "ACTIVE" && daysToExpiry !== null && daysToExpiry <= 30;
+
+  const trialPercent = isTrialRunning
+    ? Math.min(100, (trialDay / 32) * 100)
+    : 100;
+
+  function openConfirm(action: ConfirmAction) {
+    if (!isSuperAdmin && action.run) return;
+    setConfirm(action);
+  }
+
+  const filteredStaff = SAMPLE_STAFF.filter((row) => {
+    const q = staffQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      row.name.toLowerCase().includes(q) ||
+      row.position.toLowerCase().includes(q) ||
+      row.department.toLowerCase().includes(q)
+    );
+  });
 
   return (
-    <div className="mx-auto flex max-w-[1440px] flex-col gap-6">
-      {/* School header card */}
-      <div className="flex flex-col gap-4 rounded-sm border border-border bg-surface-card p-6">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="flex size-12 items-center justify-center rounded-sm bg-surface-muted font-headline text-title-md text-on-surface">
-              {tenant.name.charAt(0).toUpperCase()}
-            </div>
-            <div>
-              <div className="flex items-center gap-3">
-                <h1 className="font-headline text-headline-lg text-on-surface">{tenant.name}</h1>
-                <span className={`inline-flex rounded-full px-2.5 py-0.5 font-label text-label-sm ${badge.cls}`}>
-                  {badge.label}
-                </span>
-              </div>
-              {tenant.nameAr ? (
-                <p className="font-arabic text-arabic-body text-on-surface-muted" dir="rtl">
-                  {tenant.nameAr}
-                </p>
-              ) : null}
-              <p className="font-body text-body-sm text-on-surface-muted">
-                {tenant.slug} · {tenant.countryCode ?? "—"} · Created {formatDate(tenant.createdAt)}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {tenant.status !== "SUSPENDED" && tenant.status !== "ARCHIVED" ? (
-              <button
-                type="button"
-                disabled={pending === "status"}
-                onClick={() => void changeStatus("SUSPENDED")}
-                className="inline-flex h-[34px] items-center rounded-sm border border-border bg-surface-card px-3 font-label text-label-md text-on-surface hover:bg-surface-subtle disabled:opacity-50"
-              >
-                Suspend
-              </button>
-            ) : null}
-            {tenant.status === "SUSPENDED" ? (
-              <button
-                type="button"
-                disabled={pending === "status"}
-                onClick={() => void changeStatus("ACTIVE")}
-                className="inline-flex h-[34px] items-center rounded-sm bg-primary-btn px-3 font-label text-label-md text-on-primary-btn hover:bg-primary disabled:opacity-50"
-              >
-                Reactivate
-              </button>
-            ) : null}
-            {tenant.status === "ARCHIVED" ? (
-              <button
-                type="button"
-                disabled={pending === "status"}
-                onClick={() => void restoreSchool()}
-                className="inline-flex h-[34px] items-center rounded-sm bg-primary-btn px-3 font-label text-label-md text-on-primary-btn hover:bg-primary disabled:opacity-50"
-              >
-                Restore
-              </button>
-            ) : null}
-            {tenant.status !== "ARCHIVED" ? (
-              <button
-                type="button"
-                disabled={pending === "status"}
-                onClick={() => void changeStatus("ARCHIVED")}
-                className="inline-flex h-[34px] items-center rounded-sm border border-error bg-surface-card px-3 font-label text-label-md text-error hover:bg-error-container disabled:opacity-50"
-              >
-                Archive
-              </button>
-            ) : null}
-          </div>
-        </div>
-
-        {/* Quick stats row */}
-        <div className="grid grid-cols-4 gap-4 border-t border-border pt-4">
-          <div className="flex flex-col gap-0.5">
-            <span className="font-label text-label-sm text-on-surface-muted">Status</span>
-            <span className="font-label text-label-lg text-on-surface">{badge.label}</span>
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <span className="font-label text-label-sm text-on-surface-muted">Plan</span>
-            <span className="font-label text-label-lg text-on-surface">
-              {tenant.licenses[0]?.plan.name ?? "—"}
-            </span>
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <span className="font-label text-label-sm text-on-surface-muted">Users</span>
-            <span className="font-stat text-stat-lg text-on-surface tabular-nums">{tenant.counts.users}</span>
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <span className="font-label text-label-sm text-on-surface-muted">Portals</span>
-            <span className="font-stat text-stat-lg text-on-surface tabular-nums">{enabledModules}</span>
-          </div>
-        </div>
-      </div>
-
+    <div className="flex flex-col gap-5 md:gap-6">
       {error ? (
-        <div className="rounded-sm border border-error bg-error-container p-4">
-          <p className="font-label text-label-md text-on-error-container">{error}</p>
+        <div
+          role="alert"
+          className="rounded-sm border border-error bg-error-container p-3 font-body text-body-sm text-on-error-container"
+        >
+          {error}
         </div>
       ) : null}
 
-      {/* Tabs */}
-      <Tabs value={tab} onValueChange={(value) => selectTab(String(value))}>
-        <TabsList className="w-full justify-start rounded-sm border border-border bg-surface-card p-1">
-          <TabsTrigger value="overview" className="rounded-sm px-4 py-1.5 font-label text-label-md data-[state=active]:bg-primary data-[state=active]:text-on-primary">
-            Overview
-          </TabsTrigger>
-          <TabsTrigger value="modules" className="rounded-sm px-4 py-1.5 font-label text-label-md data-[state=active]:bg-primary data-[state=active]:text-on-primary">
-            Modules
-          </TabsTrigger>
-          <TabsTrigger value="billing" className="rounded-sm px-4 py-1.5 font-label text-label-md data-[state=active]:bg-primary data-[state=active]:text-on-primary">
-            Billing
-          </TabsTrigger>
-          <TabsTrigger value="data" className="rounded-sm px-4 py-1.5 font-label text-label-md data-[state=active]:bg-primary data-[state=active]:text-on-primary">
-            Flags
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="overview" className="mt-4">
-          <div className="grid grid-cols-2 gap-6">
-            {/* School info */}
-            <div className="rounded-sm border border-border bg-surface-card p-6">
-              <h2 className="mb-4 font-headline text-title-md text-on-surface">School information</h2>
-              <Field label="Email" value={tenant.email ?? "—"} />
-              <Field label="Phone" value={tenant.phone ?? "—"} />
-              <Field label="Country" value={tenant.countryCode ?? "—"} />
-              <Field label="Currency" value={tenant.currencyCode} />
-              <Field label="Timezone" value={tenant.timezone} />
-              <Field label="Weekend" value={tenant.weekendDays.join(", ")} />
-              <Field label="Website" value={tenant.websiteUrl ?? "—"} />
+      {/* School header card */}
+      <section className="flex flex-col gap-4 rounded-sm border border-border bg-surface-card p-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <div className="flex size-14 shrink-0 items-center justify-center rounded-sm bg-primary font-headline text-title-md text-on-primary">
+              {initials(tenant.name)}
             </div>
-
-            {/* Usage */}
-            <div className="rounded-sm border border-border bg-surface-card p-6">
-              <h2 className="mb-4 font-headline text-title-md text-on-surface">Usage</h2>
-              <Field label="Staff" value={tenant.counts.users} />
-              <Field label="Students" value={tenant.counts.students} />
-              <Field label="Teachers" value={tenant.counts.teachers} />
-              <Field label="Enabled portals" value={enabledModules} />
-              <Field label="Enabled modules" value={tenant.modules.filter((r) => r.enabled).length} />
+            <div className="flex flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="font-headline text-headline-lg-mobile text-on-surface md:text-headline-lg">
+                  {tenant.name}
+                </h1>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-1 ${badge.cls}`}
+                >
+                  <span className={`size-1.5 rounded-full ${badge.dot}`} aria-hidden />
+                  <span className="font-label text-label-sm">{badge.label}</span>
+                </span>
+              </div>
+              {tenant.nameAr ? (
+                <p
+                  dir="rtl"
+                  className="font-arabic text-arabic-title text-on-surface-muted"
+                >
+                  {tenant.nameAr}
+                </p>
+              ) : null}
+              <div className="mt-1 flex flex-wrap items-center gap-3 font-body text-body-sm text-on-surface-muted">
+                <span>
+                  {tenant.countryCode ?? "—"} · {tenant.currencyCode}
+                </span>
+                <span>·</span>
+                <span>Plan: {planName}</span>
+                <span>·</span>
+                <span className="tabular-nums">ID: {tenant.slug}</span>
+              </div>
             </div>
           </div>
 
-          {/* Recent activity */}
-          <div className="mt-6 rounded-sm border border-border bg-surface-card p-6">
-            <h2 className="mb-4 font-headline text-title-md text-on-surface">Recent activity</h2>
-            {tenant.recentActivity.length === 0 ? (
-              <p className="font-body text-body-sm text-on-surface-muted">No activity recorded yet.</p>
-            ) : (
-              <ul className="divide-y divide-border">
-                {tenant.recentActivity.map((entry) => (
-                  <li key={entry.id} className="flex flex-col gap-0.5 py-2.5">
-                    <span className="font-label text-label-md text-on-surface">{entry.action}</span>
-                    <span className="font-body text-body-sm text-on-surface-muted">
-                      {formatTimestamp(entry.createdAt)}
-                      {entry.oldValues || entry.newValues
-                        ? ` · ${JSON.stringify(entry.newValues ?? entry.oldValues)}`
-                        : ""}
+          {/* Subscription control actions */}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                openConfirm({
+                  title: "Extend trial",
+                  desc: "Adds 14 days to the active trial. All portals remain accessible.",
+                })
+              }
+              className="h-[38px] rounded-sm border border-border bg-surface-card px-3 font-label text-label-md text-on-surface hover:border-border-strong"
+            >
+              Extend trial
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                openConfirm({
+                  title: "Activate paid plan",
+                  desc: "Converts trial to an active paid subscription and unlocks billing cycles.",
+                })
+              }
+              className="h-[38px] rounded-sm bg-primary-btn px-3 font-label text-label-md text-on-primary-btn hover:bg-primary"
+            >
+              Activate paid plan
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                openConfirm({
+                  title: "Change plan",
+                  desc: "Switches the school to another tier or custom subscription.",
+                })
+              }
+              className="h-[38px] rounded-sm border border-border bg-surface-card px-3 font-label text-label-md text-on-surface hover:border-border-strong"
+            >
+              Change plan
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                openConfirm({
+                  title: "Apply coupon",
+                  desc: "Attaches a partner coupon code to this school's next invoice.",
+                })
+              }
+              className="h-[38px] rounded-sm border border-border bg-surface-card px-3 font-label text-label-md text-on-surface hover:border-border-strong"
+            >
+              Apply coupon
+            </button>
+            <button
+              type="button"
+              disabled={pending !== null}
+              onClick={() =>
+                openConfirm({
+                  title: "Suspend school",
+                  desc: "Suspends access immediately. Data is preserved until reactivated.",
+                  tone: "danger",
+                  run: () => changeStatus("SUSPENDED"),
+                })
+              }
+              className="h-[38px] rounded-sm border border-border bg-surface-card px-3 font-label text-label-md text-on-surface hover:border-border-strong disabled:opacity-50"
+            >
+              Suspend
+            </button>
+            <button
+              type="button"
+              disabled={pending !== null}
+              onClick={() =>
+                openConfirm({
+                  title: "Terminate school",
+                  desc: "Terminates all school access except the school administrator system portal.",
+                  tone: "danger",
+                  run: () => changeStatus("ARCHIVED"),
+                })
+              }
+              className="h-[38px] rounded-sm bg-error px-3 font-label text-label-md text-on-error disabled:opacity-50"
+            >
+              Terminate
+            </button>
+            <button
+              type="button"
+              disabled={pending !== null}
+              onClick={() =>
+                openConfirm({
+                  title: "Reactivate school",
+                  desc: "Restores full portal access for an expired or suspended school.",
+                  run: () => changeStatus("ACTIVE"),
+                })
+              }
+              className="h-[38px] rounded-sm border border-border bg-surface-card px-3 font-label text-label-md text-success hover:border-border-strong disabled:opacity-50"
+            >
+              Reactivate
+            </button>
+          </div>
+        </div>
+
+        {/* Trial progress bar */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-3">
+          <div className="flex min-w-[260px] flex-1 flex-col gap-1">
+            <div className="flex flex-wrap justify-between gap-2 font-label text-label-sm">
+              <span className="text-on-surface">
+                {isTrialRunning ? (
+                  <>
+                    Trial progress:{" "}
+                    <span className="tabular-nums">Day {trialDay} of 32</span>
+                  </>
+                ) : (
+                  <>
+                    Subscription:{" "}
+                    <span className="tabular-nums">
+                      {expiresAt ? `Ends ${formatDate(expiresAt)}` : "No end date"}
                     </span>
-                  </li>
+                  </>
+                )}
+              </span>
+              <span className="tabular-nums text-on-surface-muted">
+                {isTrialRunning
+                  ? `Ends ${formatDate(trialEndsAt)} (${trialDaysLeft} days remaining)`
+                  : daysToExpiry !== null
+                    ? `${daysToExpiry} days remaining`
+                    : ""}
+              </span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-sm bg-surface-muted">
+              <div
+                className="h-full bg-primary"
+                style={{ width: `${trialPercent}%` }}
+              />
+            </div>
+          </div>
+          <span className="max-w-md font-body text-body-sm text-on-surface-muted">
+            Rule: When a paid plan expires, all school access is terminated
+            except the school administrator&apos;s system portal.
+          </span>
+        </div>
+      </section>
+
+      {/* State banners */}
+      {isTrialRunning ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-border bg-surface-card p-3">
+          <div className="flex items-center gap-2">
+            <Clock size={18} aria-hidden className="text-on-surface" />
+            <span className="font-body text-body-sm text-on-surface">
+              <strong>Trial running:</strong> School is on day {trialDay} of its
+              32-day free trial with full portal access.
+            </span>
+          </div>
+          <span className="font-label text-label-sm tabular-nums text-on-surface-muted">
+            {trialDaysLeft} days left
+          </span>
+        </div>
+      ) : null}
+
+      {isTrialEnded ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-error bg-error-container p-3">
+          <div className="flex items-center gap-2">
+            <AlertTriangle size={18} aria-hidden className="text-error" />
+            <span className="font-body text-body-sm text-on-error-container">
+              <strong>Trial ended / access terminated:</strong> All access is
+              terminated. Upgrade to a paid plan to restore access.
+            </span>
+          </div>
+          <button
+            type="button"
+            className="h-[38px] rounded-sm bg-error px-3 font-label text-label-sm text-on-error"
+          >
+            Activate paid plan
+          </button>
+        </div>
+      ) : null}
+
+      {isExpiringSoon ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-warning/40 bg-warning-container p-3">
+          <div className="flex items-center gap-2">
+            <AlertTriangle size={18} aria-hidden className="text-warning" />
+            <span className="font-body text-body-sm text-on-warning-container">
+              <strong>Subscription expiring:</strong> Paid plan expires in{" "}
+              {daysToExpiry} days. Renew to prevent portal termination.
+            </span>
+          </div>
+          <span className="font-label text-label-sm tabular-nums text-warning">
+            {daysToExpiry} days left
+          </span>
+        </div>
+      ) : null}
+
+      {tenant.status === "ARCHIVED" ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-error bg-error-container p-3">
+          <div className="flex items-center gap-2">
+            <Lock size={18} aria-hidden className="text-error" />
+            <span className="font-body text-body-sm text-on-error-container">
+              <strong>Subscription expired:</strong> All school access is
+              terminated except the school administrator&apos;s system portal.
+            </span>
+          </div>
+          <button
+            type="button"
+            className="h-[38px] rounded-sm bg-error px-3 font-label text-label-sm text-on-error"
+          >
+            Renew subscription
+          </button>
+        </div>
+      ) : null}
+
+      {/* Main tabs */}
+      <section className="overflow-hidden rounded-sm border border-border bg-surface-card">
+        <div
+          role="tablist"
+          aria-label="School detail sections"
+          className="flex items-center gap-6 overflow-x-auto border-b border-border px-5"
+        >
+          {TABS.map((key) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              onClick={() => selectTab(key)}
+              className={
+                tab === key
+                  ? "whitespace-nowrap border-b-2 border-primary py-3 font-label text-label-lg text-on-surface"
+                  : "whitespace-nowrap border-b-2 border-transparent py-3 font-label text-label-lg text-on-surface-muted hover:text-on-surface"
+              }
+            >
+              {TAB_LABELS[key]}
+              {key === "staff" ? ` (${tenant.counts.users})` : ""}
+            </button>
+          ))}
+        </div>
+
+        {/* OVERVIEW */}
+        {tab === "overview" ? (
+          <div className="grid gap-5 p-5 lg:grid-cols-12">
+            <div className="flex flex-col gap-4 lg:col-span-4">
+              <div className="flex flex-col gap-2 rounded-sm border border-border p-4">
+                <h2 className="font-headline text-title-md text-on-surface">
+                  Contact &amp; Identity
+                </h2>
+                <div className="flex flex-col gap-1 font-body text-body-sm">
+                  <div>
+                    <span className="text-on-surface-muted">Email: </span>
+                    <span dir="ltr" className="font-label text-on-surface">
+                      {tenant.email ?? "—"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-on-surface-muted">Phone: </span>
+                    <span dir="ltr" className="font-label tabular-nums text-on-surface">
+                      {tenant.phone ?? "—"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-on-surface-muted">Slug: </span>
+                    <span className="tabular-nums text-on-surface">
+                      {tenant.slug}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-on-surface-muted">Country: </span>
+                    <span className="text-on-surface">
+                      {tenant.countryCode ?? "—"} ({tenant.currencyCode})
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-on-surface-muted">Timezone: </span>
+                    <span className="text-on-surface">{tenant.timezone}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2 rounded-sm border border-border p-4">
+                <h2 className="font-headline text-title-md text-on-surface">
+                  Enabled Portals ({enabledModules.length}/{tenant.modules.length})
+                </h2>
+                <div className="flex flex-wrap gap-1">
+                  {enabledModules.length === 0 ? (
+                    <span className="font-body text-body-sm text-on-surface-muted">
+                      No portals enabled.
+                    </span>
+                  ) : (
+                    enabledModules.map((module) => (
+                      <span
+                        key={module}
+                        className="rounded-sm border border-border bg-surface-subtle px-2 py-1 font-label text-label-sm text-on-surface"
+                      >
+                        {PORTAL_LABELS[module] ?? module}
+                      </span>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-4 lg:col-span-8">
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                <div className="rounded-sm border border-border p-3">
+                  <span className="font-label text-label-sm text-on-surface-muted">
+                    Students
+                  </span>
+                  <p className="mt-1 font-stat text-stat-lg tabular-nums text-on-surface">
+                    {tenant.counts.students}
+                  </p>
+                </div>
+                <div className="rounded-sm border border-border p-3">
+                  <span className="font-label text-label-sm text-on-surface-muted">
+                    Teachers
+                  </span>
+                  <p className="mt-1 font-stat text-stat-lg tabular-nums text-on-surface">
+                    {tenant.counts.teachers}
+                  </p>
+                </div>
+                <div className="rounded-sm border border-border p-3">
+                  <span className="font-label text-label-sm text-on-surface-muted">
+                    Users
+                  </span>
+                  <p className="mt-1 font-stat text-stat-lg tabular-nums text-on-surface">
+                    {tenant.counts.users}
+                  </p>
+                </div>
+                <div className="rounded-sm border border-border p-3">
+                  <span className="font-label text-label-sm text-on-surface-muted">
+                    Portals
+                  </span>
+                  <p className="mt-1 font-stat text-stat-lg tabular-nums text-on-surface">
+                    {enabledModules.length}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2 rounded-sm border border-border p-4">
+                <h2 className="font-headline text-title-md text-on-surface">
+                  Activity Timeline
+                </h2>
+                {tenant.recentActivity.length === 0 ? (
+                  <p className="font-body text-body-sm text-on-surface-muted">
+                    {t("tenantDetail.noActivity")}
+                  </p>
+                ) : (
+                  <ul className="flex flex-col gap-2 font-body text-body-sm">
+                    {tenant.recentActivity.slice(0, 6).map((item) => (
+                      <li
+                        key={item.id}
+                        className="flex justify-between gap-3 border-b border-border py-1.5 last:border-0"
+                      >
+                        <span className="text-on-surface">
+                          {item.action.replace(/_/g, " ")}
+                          {item.entityType ? ` · ${item.entityType}` : ""}
+                        </span>
+                        <span className="shrink-0 tabular-nums text-on-surface-muted">
+                          {new Date(item.createdAt)
+                            .toISOString()
+                            .replace("T", " ")
+                            .slice(0, 16)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {/* STAFF */}
+        {tab === "staff" ? (
+          <div className="flex flex-col gap-4 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="relative flex w-full items-center md:w-[320px]">
+                <Search
+                  size={16}
+                  aria-hidden
+                  className="pointer-events-none absolute start-3 text-on-surface-muted"
+                />
+                <input
+                  type="search"
+                  value={staffQuery}
+                  onChange={(e) => setStaffQuery(e.target.value)}
+                  placeholder="Search staff by name, position, or department..."
+                  className="h-[38px] w-full rounded-sm border border-border bg-surface-card ps-9 pe-3 font-body text-body-sm text-on-surface focus:border-border-strong focus:outline-none"
+                />
+              </div>
+              <span className="font-label text-label-sm text-on-surface-muted">
+                Click any row to open Staff Details (read-only)
+              </span>
+            </div>
+            <div className="overflow-x-auto rounded-sm border border-border">
+              <table className="w-full border-collapse text-start">
+                <thead className="border-b border-border bg-surface-subtle">
+                  <tr>
+                    <th className="px-3 py-3 text-start font-label text-label-md text-on-surface-muted">
+                      Name
+                    </th>
+                    <th className="px-3 py-3 text-start font-label text-label-md text-on-surface-muted">
+                      Position
+                    </th>
+                    <th className="px-3 py-3 text-start font-label text-label-md text-on-surface-muted">
+                      Department
+                    </th>
+                    <th className="px-3 py-3 text-start font-label text-label-md text-on-surface-muted">
+                      Phone
+                    </th>
+                    <th className="px-3 py-3 text-start font-label text-label-md text-on-surface-muted">
+                      Status
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {filteredStaff.map((row) => (
+                    <tr key={row.id} className="hover:bg-surface-subtle">
+                      <td className="px-3 py-3">
+                        <Link
+                          href={`/staff/${row.id}`}
+                          className="font-label text-label-lg text-on-surface underline"
+                        >
+                          {row.name}
+                        </Link>
+                      </td>
+                      <td className="px-3 py-3 font-body text-body-sm text-on-surface">
+                        {row.position}
+                      </td>
+                      <td className="px-3 py-3 font-body text-body-sm text-on-surface">
+                        {row.department}
+                      </td>
+                      <td
+                        dir="ltr"
+                        className="px-3 py-3 font-label text-body-sm tabular-nums text-on-surface"
+                      >
+                        {row.phone}
+                      </td>
+                      <td className="px-3 py-3">
+                        <span className="rounded-full bg-success-container px-2 py-1 font-label text-label-sm text-on-success-container">
+                          Active
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : null}
+
+        {/* ACADEMICS */}
+        {tab === "academics" ? (
+          <div className="flex flex-col gap-4 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+              <div className="flex flex-wrap gap-2">
+                {ACADEMIC_SUBTABS.map((sub) => (
+                  <button
+                    key={sub}
+                    type="button"
+                    onClick={() => setAcademicSub(sub)}
+                    className={
+                      academicSub === sub
+                        ? "rounded-sm bg-primary px-3 py-1 font-label text-label-sm text-on-primary"
+                        : "rounded-sm border border-border px-3 py-1 font-label text-label-sm text-on-surface-muted"
+                    }
+                  >
+                    {sub}
+                  </button>
                 ))}
-              </ul>
-            )}
-          </div>
-        </TabsContent>
-
-        <TabsContent value="modules" className="mt-4">
-          <div className="rounded-sm border border-border bg-surface-card p-6">
-            <p className="mb-4 font-body text-body-sm text-on-surface-muted">
-              Toggle portal access for this school. Changes take effect immediately.
-            </p>
-            <ul className="divide-y divide-border">
-              {PORTAL_MODULES.map((module) => {
-                const row = tenant.modules.find((entry) => entry.module === module);
-                const enabled = row?.enabled ?? false;
-                return (
-                  <li key={module} className="flex items-center justify-between py-3">
-                    <div>
-                      <p className="font-label text-label-lg text-on-surface">{module.toLowerCase()}</p>
-                      <p className="font-body text-body-sm text-on-surface-muted">
-                        {enabled ? "Enabled" : "Disabled"}
-                      </p>
-                    </div>
-                    <Switch
-                      checked={enabled}
-                      disabled={!isSuperAdmin || pending === `module:${module}`}
-                      onCheckedChange={(next: boolean) => void toggleModule(module, next)}
-                      aria-label={`Toggle ${module.toLowerCase()} portal`}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="billing" className="mt-4">
-          <div className="flex flex-col gap-6">
-            <div className="rounded-sm border border-border bg-surface-card p-6">
-              <h2 className="mb-4 font-headline text-title-md text-on-surface">Licenses</h2>
-              {tenant.licenses.length === 0 ? (
-                <p className="font-body text-body-sm text-on-surface-muted">No licenses found.</p>
-              ) : (
-                <ul className="divide-y divide-border">
-                  {tenant.licenses.map((license) => (
-                    <li key={license.id} className="flex flex-wrap items-center gap-3 py-3">
-                      <span className="font-label text-label-lg text-on-surface">{license.plan.name}</span>
-                      <span
-                        className={`inline-flex rounded-full px-2 py-0.5 font-label text-label-sm ${
-                          license.status === "ACTIVE"
-                            ? "bg-success-container text-on-success-container"
-                            : "bg-surface-muted text-on-surface-muted"
-                        }`}
-                      >
-                        {license.status}
-                      </span>
-                      <span className="font-body text-body-sm text-on-surface-muted">
-                        {license.plan.billingModel === "ANNUAL"
-                          ? `${CURRENCY.format(license.plan.price)} / year`
-                          : `${CURRENCY.format(license.plan.price)} one-off`}
-                      </span>
-                      <span className="ml-auto font-body text-body-sm text-on-surface-muted tabular-nums">
-                        {formatDate(license.startedAt)} → {formatDate(license.expiresAt)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              </div>
+              <button
+                type="button"
+                className="h-[38px] rounded-sm border border-border px-3 font-label text-label-md text-on-surface"
+              >
+                Export CSV
+              </button>
             </div>
 
-            <div className="rounded-sm border border-border bg-surface-card p-6">
-              <h2 className="mb-4 font-headline text-title-md text-on-surface">Invoices</h2>
-              {tenant.invoices.length === 0 ? (
-                <p className="font-body text-body-sm text-on-surface-muted">No invoices found.</p>
-              ) : (
-                <ul className="divide-y divide-border">
-                  {tenant.invoices.map((invoice) => (
-                    <li key={invoice.id} className="flex flex-wrap items-center gap-3 py-3">
-                      <span className="font-label text-label-md text-on-surface tabular-nums">{invoice.number}</span>
-                      <span
-                        className={`inline-flex rounded-full px-2 py-0.5 font-label text-label-sm ${
-                          invoice.status === "PAID"
-                            ? "bg-success-container text-on-success-container"
-                            : "bg-warning-container text-on-warning-container"
-                        }`}
-                      >
-                        {invoice.status}
-                      </span>
-                      <span className="font-body text-body-sm text-on-surface-muted">{invoice.kind}</span>
-                      <span className="ml-auto font-stat text-label-lg text-on-surface tabular-nums">
-                        {CURRENCY.format(invoice.amount)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="data" className="mt-4">
-          <div className="rounded-sm border border-border bg-surface-card p-6">
-            <p className="mb-4 font-body text-body-sm text-on-surface-muted">
-              Feature flags for this school. Toggle to enable or disable specific features.
-            </p>
-            {tenant.featureFlags.length === 0 ? (
-              <p className="font-body text-body-sm text-on-surface-muted">No feature flags configured.</p>
+            {academicSub === "Exams & Results" ? (
+              <div className="overflow-x-auto rounded-sm border border-border">
+                <table className="w-full border-collapse text-start tabular-nums">
+                  <thead className="border-b border-border bg-surface-subtle">
+                    <tr>
+                      <th className="px-3 py-3 text-start font-label text-label-md text-on-surface-muted">
+                        Student
+                      </th>
+                      <th className="px-3 py-3 text-end font-label text-label-md text-on-surface-muted">Math</th>
+                      <th className="px-3 py-3 text-end font-label text-label-md text-on-surface-muted">Physics</th>
+                      <th className="px-3 py-3 text-end font-label text-label-md text-on-surface-muted">Arabic</th>
+                      <th className="px-3 py-3 text-end font-label text-label-md text-on-surface-muted">English</th>
+                      <th className="px-3 py-3 text-end font-label text-label-md text-on-surface-muted">Average</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border font-body text-body-sm">
+                    <tr>
+                      <td className="px-3 py-3 font-label text-on-surface">
+                        Omar Al-Zahrani (Grade 11-A)
+                      </td>
+                      <td className="px-3 py-3 text-end">94%</td>
+                      <td className="px-3 py-3 text-end">91%</td>
+                      <td className="px-3 py-3 text-end">89%</td>
+                      <td className="px-3 py-3 text-end">96%</td>
+                      <td className="px-3 py-3 text-end font-label text-success">92.5%</td>
+                    </tr>
+                    <tr>
+                      <td className="px-3 py-3 font-label text-on-surface">
+                        Layla Al-Mutairi (Grade 11-A)
+                      </td>
+                      <td className="px-3 py-3 text-end">88%</td>
+                      <td className="px-3 py-3 text-end">85%</td>
+                      <td className="px-3 py-3 text-end">95%</td>
+                      <td className="px-3 py-3 text-end">92%</td>
+                      <td className="px-3 py-3 text-end font-label text-success">90.0%</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             ) : (
-              <ul className="divide-y divide-border">
-                {tenant.featureFlags.map((flag) => (
-                  <li key={flag.id} className="flex items-center justify-between py-3">
-                    <div>
-                      <p className="font-mono text-body-sm text-on-surface">{flag.key}</p>
-                      <p className="font-body text-body-sm text-on-surface-muted">
-                        {flag.enabled ? "Enabled" : "Disabled"}
-                      </p>
-                    </div>
-                    <Switch
-                      checked={flag.enabled}
-                      disabled={!isSuperAdmin || pending === `flag:${flag.key}`}
-                      onCheckedChange={(next: boolean) => void toggleFlag(flag.key, next)}
-                      aria-label={`Toggle ${flag.key}`}
-                    />
-                  </li>
-                ))}
-              </ul>
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                <div className="rounded-sm border border-border p-3">
+                  <span className="font-label text-label-sm text-on-surface-muted">Teachers</span>
+                  <p className="mt-1 font-stat text-stat-lg tabular-nums">{tenant.counts.teachers}</p>
+                </div>
+                <div className="rounded-sm border border-border p-3">
+                  <span className="font-label text-label-sm text-on-surface-muted">Students</span>
+                  <p className="mt-1 font-stat text-stat-lg tabular-nums">{tenant.counts.students}</p>
+                </div>
+                <div className="rounded-sm border border-border p-3">
+                  <span className="font-label text-label-sm text-on-surface-muted">Users</span>
+                  <p className="mt-1 font-stat text-stat-lg tabular-nums">{tenant.counts.users}</p>
+                </div>
+                <div className="rounded-sm border border-border p-3">
+                  <span className="font-label text-label-sm text-on-surface-muted">Portals</span>
+                  <p className="mt-1 font-stat text-stat-lg tabular-nums">{enabledModules.length}</p>
+                </div>
+              </div>
             )}
           </div>
-        </TabsContent>
-      </Tabs>
+        ) : null}
+
+        {/* FINANCIALS */}
+        {tab === "financials" ? (
+          <div className="flex flex-col gap-4 p-5">
+            <div className="flex flex-wrap gap-2">
+              {FINANCE_SUBTABS.map((sub) => (
+                <button
+                  key={sub}
+                  type="button"
+                  onClick={() => setFinanceSub(sub)}
+                  className={
+                    financeSub === sub
+                      ? "rounded-sm bg-primary px-3 py-1 font-label text-label-sm text-on-primary"
+                      : "rounded-sm border border-border px-3 py-1 font-label text-label-sm text-on-surface-muted"
+                  }
+                >
+                  {sub}
+                </button>
+              ))}
+            </div>
+            <div className="overflow-x-auto rounded-sm border border-border">
+              <table className="w-full border-collapse text-start tabular-nums">
+                <thead className="border-b border-border bg-surface-subtle">
+                  <tr>
+                    <th className="px-3 py-3 text-start font-label text-label-md text-on-surface-muted">
+                      Grade
+                    </th>
+                    <th className="px-3 py-3 text-end font-label text-label-md text-on-surface-muted">
+                      Annual Tuition ({tenant.currencyCode})
+                    </th>
+                    <th className="px-3 py-3 text-end font-label text-label-md text-on-surface-muted">
+                      Collected
+                    </th>
+                    <th className="px-3 py-3 text-end font-label text-label-md text-on-surface-muted">
+                      Overdue
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border font-body text-body-sm">
+                  <tr>
+                    <td className="px-3 py-3 font-label text-on-surface">Elementary (Grades 1–6)</td>
+                    <td className="px-3 py-3 text-end">22,000</td>
+                    <td className="px-3 py-3 text-end text-success">91.4%</td>
+                    <td className="px-3 py-3 text-end text-error">142,000</td>
+                  </tr>
+                  <tr>
+                    <td className="px-3 py-3 font-label text-on-surface">Secondary (Grades 10–12)</td>
+                    <td className="px-3 py-3 text-end">28,500</td>
+                    <td className="px-3 py-3 text-end text-success">88.0%</td>
+                    <td className="px-3 py-3 text-end text-error">96,500</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : null}
+
+        {/* PERFORMANCE */}
+        {tab === "performance" ? (
+          <div className="flex flex-col gap-4 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-headline text-title-md text-on-surface">
+                School KPIs
+              </h2>
+              <select
+                aria-label="Performance period"
+                className="h-[38px] rounded-sm border border-border px-3 font-body text-body-sm focus:border-border-strong focus:outline-none"
+              >
+                <option>Academic Term 1 (2026–2027)</option>
+              </select>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="rounded-sm border border-border p-4">
+                <span className="font-label text-label-sm text-on-surface-muted">Attendance rate</span>
+                <p className="mt-1 font-stat text-stat-lg tabular-nums text-success">96.2%</p>
+              </div>
+              <div className="rounded-sm border border-border p-4">
+                <span className="font-label text-label-sm text-on-surface-muted">Pass rate</span>
+                <p className="mt-1 font-stat text-stat-lg tabular-nums">94.8%</p>
+              </div>
+              <div className="rounded-sm border border-border p-4">
+                <span className="font-label text-label-sm text-on-surface-muted">Fee collection</span>
+                <p className="mt-1 font-stat text-stat-lg tabular-nums">89.7%</p>
+              </div>
+              <div className="rounded-sm border border-border p-4">
+                <span className="font-label text-label-sm text-on-surface-muted">Enrolment trend</span>
+                <p className="mt-1 font-stat text-stat-lg tabular-nums text-success">+8.4%</p>
+              </div>
+              <div className="rounded-sm border border-border p-4">
+                <span className="font-label text-label-sm text-on-surface-muted">Teacher : Student</span>
+                <p className="mt-1 font-stat text-stat-lg tabular-nums">
+                  {tenant.counts.teachers > 0
+                    ? `1 : ${(tenant.counts.students / tenant.counts.teachers).toFixed(1)}`
+                    : "—"}
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {/* SUBSCRIPTION */}
+        {tab === "subscription" ? (
+          <div className="flex flex-col gap-4 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-headline text-title-md text-on-surface">
+                  Current Subscription
+                </h2>
+                <p className="font-body text-body-sm text-on-surface-muted">
+                  {planName} · Started {formatDate(license?.startedAt ?? tenant.createdAt)} ·
+                  Ends {formatDate(license?.expiresAt ?? trialEndsAt)}
+                </p>
+              </div>
+              <Link
+                href={`/financials/subscriptions/${tenant.id}`}
+                className="inline-flex h-[38px] items-center rounded-sm border border-border px-4 font-label text-label-md text-on-surface hover:border-border-strong"
+              >
+                Open Subscription Details
+              </Link>
+            </div>
+            {tenant.invoices.length > 0 ? (
+              <div className="overflow-x-auto rounded-sm border border-border">
+                <table className="w-full border-collapse text-start">
+                  <thead className="border-b border-border bg-surface-subtle">
+                    <tr>
+                      <th className="px-3 py-2 text-start font-label text-label-sm text-on-surface-muted">Invoice</th>
+                      <th className="px-3 py-2 text-start font-label text-label-sm text-on-surface-muted">Kind</th>
+                      <th className="px-3 py-2 text-end font-label text-label-sm text-on-surface-muted">Amount</th>
+                      <th className="px-3 py-2 text-start font-label text-label-sm text-on-surface-muted">Status</th>
+                      <th className="px-3 py-2 text-start font-label text-label-sm text-on-surface-muted">Issued</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border font-body text-body-sm tabular-nums">
+                    {tenant.invoices.map((invoice) => (
+                      <tr key={invoice.id}>
+                        <td className="px-3 py-2 font-label text-on-surface">{invoice.number}</td>
+                        <td className="px-3 py-2">{invoice.kind}</td>
+                        <td className="px-3 py-2 text-end font-label">
+                          {invoice.amount} {invoice.currency}
+                        </td>
+                        <td className="px-3 py-2">{invoice.status}</td>
+                        <td className="px-3 py-2">{formatDate(invoice.issuedAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </section>
+
+      {/* Confirm dialog */}
+      <Dialog
+        open={confirm !== null}
+        onOpenChange={(open) => (open ? undefined : setConfirm(null))}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 font-headline text-title-md">
+              <CheckCircle2 size={18} aria-hidden />
+              {confirm?.title ?? "Confirm action"}
+            </DialogTitle>
+            <DialogDescription>{confirm?.desc}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <button
+              type="button"
+              onClick={() => setConfirm(null)}
+              className="h-[38px] rounded-sm border border-border bg-surface-card px-4 font-label text-label-lg text-on-surface"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (confirm?.run) void confirm.run();
+                setConfirm(null);
+              }}
+              className={
+                confirm?.tone === "danger"
+                  ? "h-[38px] rounded-sm bg-error px-4 font-label text-label-lg text-on-error"
+                  : "h-[38px] rounded-sm bg-primary-btn px-4 font-label text-label-lg text-on-primary-btn"
+              }
+            >
+              Confirm
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -12,8 +12,10 @@ export function useSocket(): { socket: Socket | null; connected: boolean } {
     if (!socket) return;
     const onConnect = () => setConnected(true);
     const onDisconnect = () => setConnected(false);
+    setConnected(socket.connected);
     socket.on("connect", onConnect);
     socket.on("disconnect", onDisconnect);
+    if (!socket.connected) socket.connect();
     return () => {
       socket.off("connect", onConnect);
       socket.off("disconnect", onDisconnect);

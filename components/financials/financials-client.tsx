@@ -3,21 +3,42 @@
 import * as React from "react";
 import { ApiError, systemApiFetch } from "@/lib/api/client";
 import { useI18n } from "@/lib/i18n/locale-provider";
-import {
-  type PlatformCurrencyRow,
-  type PlatformExpenseRow,
-  type PlatformFinancialsOverview,
-  type PlatformPaymentRow,
-  type PlatformSubscriptionFinancial,
+import type {
+  PlatformCurrencyRow,
+  PlatformExpenseRow,
+  PlatformFinancialsOverview,
+  PlatformPaymentRow,
+  PlatformSubscriptionFinancial,
 } from "@/lib/api/platform-types";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { PlatformUpgradeRequest } from "@/lib/api/plan-types";
 import { OverviewPanel } from "@/components/financials/overview-panel";
 import { SubscriptionsPanel } from "@/components/financials/subscriptions-panel";
 import { CurrenciesPanel } from "@/components/financials/currencies-panel";
 import { ExpensesPanel } from "@/components/financials/expenses-panel";
+import { UpgradeRequestsPanel } from "@/components/financials/upgrade-requests-panel";
+import { AccountsPanel } from "@/components/financials/accounts-panel";
+import { PartnerCouponsClient } from "@/components/partner-coupons/partner-coupons-client";
 
-const TABS = ["overview", "subscriptions", "currencies", "expenses"] as const;
+const TABS = [
+  "overview",
+  "subscriptions",
+  "upgrades",
+  "currencies",
+  "expenses",
+  "partners",
+  "accounts",
+] as const;
 type TabKey = (typeof TABS)[number];
+
+const TAB_LABELS: Record<TabKey, string> = {
+  overview: "Overview",
+  subscriptions: "Subscribed Tenants",
+  upgrades: "Upgrade Requests",
+  currencies: "Currencies",
+  expenses: "Expenses",
+  partners: "Partner Coupons",
+  accounts: "Accounts",
+};
 
 type Bundle = {
   overview: PlatformFinancialsOverview | null;
@@ -38,6 +59,7 @@ export function FinancialsClient() {
   const [tab, setTab] = React.useState<TabKey>("overview");
   const [data, setData] = React.useState<Bundle>(EMPTY);
   const [payments, setPayments] = React.useState<PlatformPaymentRow[]>([]);
+  const [upgrades, setUpgrades] = React.useState<PlatformUpgradeRequest[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
@@ -57,7 +79,7 @@ export function FinancialsClient() {
     setLoading(true);
     setError(null);
     try {
-      const [overview, subscriptions, currencies, expenses, paymentRows] =
+      const [overview, subscriptions, currencies, expenses, paymentRows, upgradeRows] =
         await Promise.all([
           systemApiFetch<PlatformFinancialsOverview>("/platform/financials/overview"),
           systemApiFetch<PlatformSubscriptionFinancial[]>(
@@ -66,24 +88,28 @@ export function FinancialsClient() {
           systemApiFetch<PlatformCurrencyRow[]>("/platform/financials/currencies"),
           systemApiFetch<PlatformExpenseRow[]>("/platform/financials/expenses"),
           systemApiFetch<PlatformPaymentRow[]>("/platform/financials/payments"),
+          systemApiFetch<PlatformUpgradeRequest[]>(
+            "/platform/plans/upgrade-requests",
+          ).catch(() => [] as PlatformUpgradeRequest[]),
         ]);
       setData({ overview, subscriptions, currencies, expenses });
       setPayments(paymentRows);
+      setUpgrades(upgradeRows);
     } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : t("financials.loadError"),
-      );
+      setError(err instanceof ApiError ? err.message : t("financials.loadError"));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   React.useEffect(() => {
     void load();
   }, [load]);
 
   function selectTab(next: string) {
-    const value = (TABS as readonly string[]).includes(next) ? (next as TabKey) : "overview";
+    const value = (TABS as readonly string[]).includes(next)
+      ? (next as TabKey)
+      : "overview";
     setTab(value);
     window.history.replaceState(null, "", `/financials?tab=${value}`);
   }
@@ -94,117 +120,168 @@ export function FinancialsClient() {
       await action();
       await load();
     } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : t("financials.saveError"));
+      setActionError(
+        err instanceof ApiError ? err.message : t("financials.saveError"),
+      );
     }
   }
 
   return (
-    <div className="mx-auto flex max-w-[1440px] flex-col gap-6">
-      <header className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="font-headline text-headline-lg text-on-surface">Financials</h1>
-          <p className="font-body text-body-sm text-on-surface-muted">
-            Platform revenue, subscriptions, currencies, and expenses across all schools.
-          </p>
-        </div>
-      </header>
+    <div className="flex flex-col gap-5 md:gap-6">
+      <div>
+        <h1 className="font-headline text-headline-lg-mobile text-on-surface md:text-headline-lg">
+          Financials
+        </h1>
+        <p className="font-body text-body-sm text-on-surface-muted">
+          Platform revenue, upgrade review queue, Binance FX rates, expenses,
+          partner coupons, and receiving bank accounts.
+        </p>
+      </div>
 
       {actionError ? (
         <div className="rounded-sm border border-error bg-error-container p-3">
-          <p className="font-label text-label-md text-on-error-container">{actionError}</p>
+          <p className="font-label text-label-md text-on-error-container">
+            {actionError}
+          </p>
         </div>
       ) : null}
 
       {error ? (
         <div className="rounded-sm border border-error bg-error-container p-4">
-          <p className="font-label text-label-md text-on-error-container">{t("financials.unavailable")}</p>
-          <p className="mt-1 font-body text-body-sm text-on-error-container">{error}</p>
+          <p className="font-label text-label-md text-on-error-container">
+            {t("financials.unavailable")}
+          </p>
+          <p className="mt-1 font-body text-body-sm text-on-error-container">
+            {error}
+          </p>
         </div>
       ) : null}
 
-      <Tabs value={tab} onValueChange={(value) => selectTab(String(value))}>
-        <TabsList className="w-full justify-start rounded-sm border border-border bg-surface-card p-1">
-          <TabsTrigger value="overview" className="rounded-sm px-4 py-1.5 font-label text-label-md data-[state=active]:bg-primary data-[state=active]:text-on-primary">
-            {t("financials.tab.overview")}
-          </TabsTrigger>
-          <TabsTrigger value="subscriptions" className="rounded-sm px-4 py-1.5 font-label text-label-md data-[state=active]:bg-primary data-[state=active]:text-on-primary">
-            {t("financials.tab.subscriptions")}
-          </TabsTrigger>
-          <TabsTrigger value="currencies" className="rounded-sm px-4 py-1.5 font-label text-label-md data-[state=active]:bg-primary data-[state=active]:text-on-primary">
-            {t("financials.tab.currencies")}
-          </TabsTrigger>
-          <TabsTrigger value="expenses" className="rounded-sm px-4 py-1.5 font-label text-label-md data-[state=active]:bg-primary data-[state=active]:text-on-primary">
-            {t("financials.tab.expenses")}
-          </TabsTrigger>
-        </TabsList>
+      <section className="overflow-hidden rounded-sm border border-border bg-surface-card">
+        <div
+          role="tablist"
+          aria-label="Financials sections"
+          className="flex items-center gap-5 overflow-x-auto border-b border-border px-5"
+        >
+          {TABS.map((key) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              onClick={() => selectTab(key)}
+              className={
+                tab === key
+                  ? "inline-flex items-center gap-1 whitespace-nowrap border-b-2 border-primary py-3 font-label text-label-md text-on-surface"
+                  : "inline-flex items-center gap-1 whitespace-nowrap border-b-2 border-transparent py-3 font-label text-label-md text-on-surface-muted hover:text-on-surface"
+              }
+            >
+              {TAB_LABELS[key]}
+              {key === "upgrades" && upgrades.length > 0 ? (
+                <span className="rounded-full bg-warning px-1.5 py-0.5 font-label text-label-sm text-on-warning tabular-nums">
+                  {upgrades.length}
+                </span>
+              ) : null}
+            </button>
+          ))}
+        </div>
 
-        <TabsContent value="overview">
-          {loading && !data.overview ? (
-            <div className="flex flex-col gap-2 pt-4" aria-busy="true">
-              {Array.from({ length: 4 }).map((_, index) => (
-                <div key={index} className="h-16 animate-pulse rounded-md bg-muted" />
-              ))}
-            </div>
-          ) : (
-            <OverviewPanel overview={data.overview} />
-          )}
-        </TabsContent>
+        <div className="p-5">
+          {tab === "overview" ? (
+            loading && !data.overview ? (
+              <div aria-busy="true" className="flex flex-col gap-2">
+                {Array.from({ length: 4 }).map((_, index) => (
+                  <div key={index} className="h-16 animate-pulse rounded-sm bg-surface-muted" />
+                ))}
+              </div>
+            ) : (
+              <OverviewPanel overview={data.overview} />
+            )
+          ) : null}
 
-        <TabsContent value="subscriptions">
-          <SubscriptionsPanel
-            rows={data.subscriptions}
-            payments={payments}
-            currencies={data.currencies}
-            isSuperAdmin={isSuperAdmin}
-            onRecordPayment={(input) =>
-              run(() =>
-                systemApiFetch("/platform/financials/payments", {
-                  method: "POST",
-                  body: JSON.stringify(input),
-                }),
-              )
-            }
-            onIssueReceipt={(input) =>
-              run(() =>
-                systemApiFetch("/platform/financials/receipts", {
-                  method: "POST",
-                  body: JSON.stringify(input),
-                }),
-              )
-            }
-          />
-        </TabsContent>
+          {tab === "subscriptions" ? (
+            loading && data.subscriptions.length === 0 ? (
+              <div aria-busy="true" className="flex flex-col gap-2">
+                {Array.from({ length: 4 }).map((_, index) => (
+                  <div key={index} className="h-14 animate-pulse rounded-sm bg-surface-muted" />
+                ))}
+              </div>
+            ) : (
+              <SubscriptionsPanel
+                rows={data.subscriptions}
+                payments={payments}
+                currencies={data.currencies}
+                isSuperAdmin={isSuperAdmin}
+                onRecordPayment={(input) =>
+                  run(() =>
+                    systemApiFetch("/platform/financials/payments", {
+                      method: "POST",
+                      body: JSON.stringify(input),
+                    }),
+                  )
+                }
+                onIssueReceipt={(input) =>
+                  run(() =>
+                    systemApiFetch("/platform/financials/receipts", {
+                      method: "POST",
+                      body: JSON.stringify(input),
+                    }),
+                  )
+                }
+              />
+            )
+          ) : null}
 
-        <TabsContent value="currencies">
-          <CurrenciesPanel
-            rows={data.currencies}
-            isSuperAdmin={isSuperAdmin}
-            onUpdate={(code, input) =>
-              run(() =>
-                systemApiFetch(`/platform/financials/currencies/${code}`, {
-                  method: "PATCH",
-                  body: JSON.stringify(input),
-                }),
-              )
-            }
-          />
-        </TabsContent>
+          {tab === "upgrades" ? (
+            <UpgradeRequestsPanel
+              requests={upgrades}
+              isSuperAdmin={isSuperAdmin}
+              onApprove={(id) =>
+                void run(() =>
+                  systemApiFetch(
+                    `/platform/plans/upgrade-requests/${id}/approve`,
+                    { method: "POST" },
+                  ),
+                )
+              }
+            />
+          ) : null}
 
-        <TabsContent value="expenses">
-          <ExpensesPanel
-            rows={data.expenses}
-            isSuperAdmin={isSuperAdmin}
-            onLog={(input) =>
-              run(() =>
-                systemApiFetch("/platform/financials/expenses", {
-                  method: "POST",
-                  body: JSON.stringify(input),
-                }),
-              )
-            }
-          />
-        </TabsContent>
-      </Tabs>
+          {tab === "currencies" ? (
+            <CurrenciesPanel
+              rows={data.currencies}
+              isSuperAdmin={isSuperAdmin}
+              onUpdate={(code, input) =>
+                run(() =>
+                  systemApiFetch(`/platform/financials/currencies/${code}`, {
+                    method: "PATCH",
+                    body: JSON.stringify(input),
+                  }),
+                )
+              }
+            />
+          ) : null}
+
+          {tab === "expenses" ? (
+            <ExpensesPanel
+              rows={data.expenses}
+              isSuperAdmin={isSuperAdmin}
+              onLog={(input) =>
+                run(() =>
+                  systemApiFetch("/platform/financials/expenses", {
+                    method: "POST",
+                    body: JSON.stringify(input),
+                  }),
+                )
+              }
+            />
+          ) : null}
+
+          {tab === "partners" ? <PartnerCouponsClient embedded /> : null}
+
+          {tab === "accounts" ? <AccountsPanel /> : null}
+        </div>
+      </section>
     </div>
   );
 }
