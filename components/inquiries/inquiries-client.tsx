@@ -68,7 +68,6 @@ function StatusBadge({ status }: { status: LandingInquiry["status"] }) {
 }
 
 export function InquiriesClient() {
-  const { t } = useI18n();
   const [tab, setTab] = React.useState<TabKey>("inquiries");
   const [isSuperAdmin, setIsSuperAdmin] = React.useState(false);
 

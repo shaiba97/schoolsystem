@@ -5,6 +5,7 @@ import { systemApiFetch } from "@/lib/api/client";
 import type { PlatformStats } from "@/lib/api/platform-types";
 import { ApiError } from "@/lib/api/client";
 import { useI18n } from "@/lib/i18n/locale-provider";
+import { useSocket } from "@/lib/socket/use-socket";
 import Link from "next/link";
 
 const CURRENCY = new Intl.NumberFormat("en-US", {
@@ -55,28 +56,46 @@ function StatTile({
 
 export default function PlatformDashboardPage() {
   const { t } = useI18n();
+  const { socket, connected } = useSocket();
   const [stats, setStats] = React.useState<PlatformStats | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(true);
 
   React.useEffect(() => {
-    let alive = true;
+    if (socket) {
+      socket.on("stats:update", (data: PlatformStats) => {
+        setStats(data);
+      });
+    }
     (async () => {
       try {
         const data = await systemApiFetch<PlatformStats>("/platform/stats");
-        if (!alive) return;
         setStats(data);
       } catch (e) {
-        if (!alive) return;
         setError(e instanceof ApiError ? e.message : t("dashboard.platformMetricsUnavailable"));
       } finally {
-        if (alive) setLoading(false);
+        setLoading(false);
       }
     })();
     return () => {
-      alive = false;
+      if (socket) socket.off("stats:update");
     };
-  }, [t]);
+  }, []);
+
+  React.useEffect(() => {
+    const interval = setInterval(async () => {
+      if (!connected) {
+        try {
+          const data = await systemApiFetch<PlatformStats>("/platform/stats");
+          setStats(data);
+        } catch {
+          // Keep current stats on failure
+        }
+      }
+    }, 30_000);
+    return () => clearInterval(interval);
+  }, [connected]);
+
 
   if (loading) {
     return (

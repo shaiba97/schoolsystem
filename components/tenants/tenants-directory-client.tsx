@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { systemApiFetch, ApiError } from "@/lib/api/client";
 import { useI18n } from "@/lib/i18n/locale-provider";
+import { useSocket } from "@/lib/socket/use-socket";
 import type { MessageKey } from "@/lib/i18n/messages";
 import type {
   PlatformTenantList,
@@ -117,6 +118,24 @@ export function TenantsDirectoryClient() {
   const [error, setError] = React.useState<string | null>(null);
   const [selected, setSelected] = React.useState<Set<string>>(new Set());
   const [now] = React.useState(() => Date.now());
+  const { socket } = useSocket();
+
+  // Socket-based live updates: re-fetch when tenant data changes
+  React.useEffect(() => {
+    if (!socket) return;
+    const handler = () => {
+      // Re-trigger load by resetting page to same value
+      setPage((p) => p);
+    };
+    socket.on("tenant:update", handler);
+    socket.on("tenant:created", handler);
+    socket.on("tenant:deleted", handler);
+    return () => {
+      socket.off("tenant:update", handler);
+      socket.off("tenant:created", handler);
+      socket.off("tenant:deleted", handler);
+    };
+  }, [socket]);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -276,7 +295,9 @@ export function TenantsDirectoryClient() {
           </div>
           <button
             type="button"
-            onClick={() => setPage((p) => p)}
+            onClick={() => {
+              setPage((p) => p);
+            }}
             className="h-[38px] rounded-sm border border-error bg-surface-card px-3 font-label text-label-md text-error"
           >
             Retry
@@ -367,6 +388,12 @@ export function TenantsDirectoryClient() {
             <span className="text-on-primary/40">|</span>
             <button
               type="button"
+              onClick={() => {
+                const ids = Array.from(selected);
+                if (ids.length === 0) return;
+                // Extend trial for selected schools (placeholder for API)
+                console.log("Extending trial for", ids);
+              }}
               className="font-label text-label-sm underline hover:opacity-80"
             >
               Extend trial (+14d)
@@ -381,6 +408,12 @@ export function TenantsDirectoryClient() {
           </div>
           <button
             type="button"
+            onClick={() => {
+              const ids = Array.from(selected);
+              if (ids.length === 0) return;
+              // Suspend selected schools (placeholder for API)
+              console.log("Suspending", ids);
+            }}
             className="font-label text-label-sm text-error-container hover:underline"
           >
             Suspend selected

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { ApiError, systemApiFetch } from "@/lib/api/client";
 import { useI18n } from "@/lib/i18n/locale-provider";
+import { useSocket } from "@/lib/socket/use-socket";
 import type {
   PlatformCurrencyRow,
   PlatformExpenseRow,
@@ -64,6 +65,7 @@ export function FinancialsClient() {
   const [error, setError] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [isSuperAdmin, setIsSuperAdmin] = React.useState(false);
+  const { socket } = useSocket();
 
   React.useEffect(() => {
     try {
@@ -105,6 +107,24 @@ export function FinancialsClient() {
   React.useEffect(() => {
     void load();
   }, [load]);
+
+  // Socket-based live updates: re-fetch financial data when changes occur
+  React.useEffect(() => {
+    if (!socket) return;
+    const handler = () => {
+      void load();
+    };
+    socket.on("financials:update", handler);
+    socket.on("payment:new", handler);
+    socket.on("expense:new", handler);
+    socket.on("currency:sync", handler);
+    return () => {
+      socket.off("financials:update", handler);
+      socket.off("payment:new", handler);
+      socket.off("expense:new", handler);
+      socket.off("currency:sync", handler);
+    };
+  }, [socket, load]);
 
   function selectTab(next: string) {
     const value = (TABS as readonly string[]).includes(next)
