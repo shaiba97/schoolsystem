@@ -80,7 +80,7 @@ export function TopBar() {
     const handler = (payload: any) => {
       const item: NotificationItem = {
         id: payload?.id ?? crypto.randomUUID(),
-        title: payload?.title ?? "New notification",
+        title: payload?.title ?? t("shell.newNotification"),
         body: payload?.body ?? "",
         status: "UNREAD",
         createdAt: new Date().toISOString(),
@@ -113,7 +113,7 @@ export function TopBar() {
         );
         setSearchResults(Array.isArray(data?.items) ? data.items : []);
       } catch (e: any) {
-        setSearchError(e?.message || "Search failed");
+        setSearchError(e?.message || t("shell.searchFailed"));
         setSearchResults([]);
       } finally {
         setSearchLoading(false);
