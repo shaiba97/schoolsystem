@@ -449,7 +449,7 @@ export const en = {
   "login.adminsOnly": "Platform administrators only — school staff use their own portal.",
   "login.roleNoticeLong": "SUPER_ADMIN has full access. SUPPORT is read-scoped.",
 
-  "shell.brand": "Edara",
+  "shell.brand": "Madar",
   "shell.superAdmin": "Super Admin",
   "shell.platform": "Platform",
   "shell.navigation": "Primary navigation",

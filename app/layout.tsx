@@ -34,7 +34,7 @@ const ibmPlexArabic = IBM_Plex_Sans_Arabic({
 });
 
 export const metadata: Metadata = {
-  title: "Edara Super Admin",
+  title: "Madar Super Admin",
   description: "Super admin platform console: schools, licensing, financials, and support",
 };
 

@@ -98,7 +98,7 @@ export function LoginClient() {
             E
           </div>
           <span className="font-headline text-title-md text-on-surface">
-            Edara Platform
+            Madar Platform
           </span>
         </div>
         <div className="flex items-center gap-3">
@@ -171,7 +171,7 @@ export function LoginClient() {
               Super admin sign in
             </h1>
             <p className="font-body text-body-sm text-on-surface-muted">
-              Restricted to Edara platform owners and authorized operations
+              Restricted to Madar platform owners and authorized operations
               staff.
             </p>
           </div>
@@ -303,7 +303,7 @@ export function LoginClient() {
       {/* Page footer */}
       <footer className="mx-auto w-full max-w-5xl text-center">
         <p className="font-body text-body-sm text-on-surface-muted">
-          Edara Multi-Tenant School Management SaaS · Super Admin Access Only
+          Madar Multi-Tenant School Management SaaS · Super Admin Access Only
         </p>
       </footer>
     </div>
