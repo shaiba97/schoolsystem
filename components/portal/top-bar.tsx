@@ -11,11 +11,11 @@ import { systemApiFetch } from "@/lib/api/client";
 import { useSocket } from "@/lib/socket/use-socket";
 
 type SearchResult = {
+  category: "school" | "coupon" | "inquiry";
   id: string;
-  name: string;
-  nameAr?: string | null;
-  slug: string;
-  status: string;
+  title: string;
+  subtitle?: string;
+  href: string;
 };
 
 type NotificationItem = {
@@ -109,7 +109,7 @@ export function TopBar() {
       setSearchError(null);
       try {
         const data = await systemApiFetch<{ items: SearchResult[] }>(
-          `/platform/tenants?search=${encodeURIComponent(q)}&limit=8`,
+          `/platform/search?q=${encodeURIComponent(q)}&limit=8`,
         );
         setSearchResults(Array.isArray(data?.items) ? data.items : []);
       } catch (e: any) {
@@ -198,7 +198,13 @@ export function TopBar() {
         const r = searchResults[activeIndex];
         setSearchTerm("");
         setSearchOpen(false);
-        router.push(`/tenants/${r.id}`);
+        if (r.category === "school") {
+          router.push(`/tenants/${r.id}`);
+        } else if (r.category === "coupon") {
+          router.push(`/partner-coupons`);
+        } else if (r.category === "inquiry") {
+          router.push(`/inquiries`);
+        }
       }
     } else if (e.key === "Escape") {
       setSearchOpen(false);
@@ -268,31 +274,40 @@ export function TopBar() {
                 <div className="px-3 py-2 text-sm text-on-surface-muted">{t("shell.noResults")}</div>
               )}
               {!searchLoading && !searchError && searchResults.length > 0 && (
-                <ul className="max-h-80 overflow-y-auto">
-                  {searchResults.map((r, idx) => (
-                    <li key={r.id}>
-                      <button
-                        type="button"
-                        role="option"
-                        aria-selected={idx === activeIndex}
-                        className={`flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-surface-subtle ${
-                          idx === activeIndex ? "bg-surface-subtle" : ""
-                        }`}
-                        onClick={() => {
-                          setSearchTerm("");
-                          setSearchOpen(false);
-                          router.push(`/tenants/${r.id}`);
-                        }}
-                      >
-                        <span className="truncate font-label text-on-surface">
-                          {r.name}
-                          {r.nameAr ? ` · ${r.nameAr}` : ""}
-                        </span>
-                        <span className="ms-auto text-xs text-on-surface-muted">{r.status}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <>
+                  <ul className="max-h-80 overflow-y-auto">
+                    {searchResults.map((r, idx) => (
+                      <li key={r.id}>
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={idx === activeIndex}
+                          className={`flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-surface-subtle ${
+                            idx === activeIndex ? "bg-surface-subtle" : ""
+                          }`}
+                          onClick={() => {
+                            setSearchTerm("");
+                            setSearchOpen(false);
+                            if (r.category === "school") {
+                              router.push(`/tenants/${r.id}`);
+                            } else if (r.category === "coupon") {
+                              router.push(`/partner-coupons`);
+                            } else if (r.category === "inquiry") {
+                              router.push(`/inquiries`);
+                            }
+                          }}
+                        >
+                          <span className="truncate font-label text-on-surface">
+                            {r.title}
+                            {r.subtitle && <span className="ms-auto text-xs text-on-surface-muted">{r.subtitle}</span>}
+                          </span>
+                          <span className="ms-auto text-xs text-on-surface-muted">{r.category}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-1 text-xs text-on-surface-muted">{t("shell.searchResults")} {searchResults.length}</p>
+                </>
               )}
             </div>
           )}
