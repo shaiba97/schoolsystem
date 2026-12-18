@@ -14,11 +14,14 @@ export function TopBar() {
   const { t } = useI18n();
   const [menuOpen, setMenuOpen] = React.useState(false);
   const menuRef = React.useRef<HTMLDivElement>(null);
+  const [notificationsOpen, setNotificationsOpen] = React.useState(false);
+  const [searchTerm, setSearchTerm] = React.useState("");
 
   React.useEffect(() => {
     function onPointerDown(event: MouseEvent) {
       if (!menuRef.current?.contains(event.target as Node)) {
         setMenuOpen(false);
+        setNotificationsOpen(false);
       }
     }
     document.addEventListener("mousedown", onPointerDown);
@@ -27,6 +30,7 @@ export function TopBar() {
 
   React.useEffect(() => {
     setMenuOpen(false);
+    setNotificationsOpen(false);
   }, [pathname]);
 
   const activeItem = NAV_ITEMS.find((item) =>
@@ -72,6 +76,8 @@ export function TopBar() {
           <input
             type="search"
             placeholder={t("shell.searchPlaceholder")}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
             className="h-[38px] w-full rounded-sm border border-border bg-surface ps-9 pe-3 font-body text-body-sm text-on-surface placeholder:text-on-surface-muted focus:border-border-strong focus:outline-none"
           />
         </div>
@@ -91,6 +97,37 @@ export function TopBar() {
             9
           </span>
         </button>
+
+        {notificationsOpen && (
+          <div
+            role="menu"
+            className="absolute end-0 top-[calc(100%+4px)] z-50 w-64 rounded-sm border border-border bg-surface-card py-4"
+          >
+            <div className="px-3 py-2 border-b border-border">
+              <span className="font-label text-label-sm text-on-surface">Recent notifications</span>
+            </div>
+            <div className="flex flex-col gap-2 px-3 py-2 max-h-80 overflow-y-auto text-sm text-on-surface-muted">
+              <div className="flex items-center gap-2 px-3 py-1 rounded-sm bg-surface-subtle hover:bg-surface">
+                <span className="size-2 rounded-half bg-primary" />
+                <span>New school added</span>
+                <span className="text-on-surface-muted ml-2 text-xs">2 min ago</span>
+              </div>
+              <div className="flex items-center gap-2 px-3 py-1 rounded-sm bg-surface-subtle hover:bg-surface">
+                <span className="size-2 rounded-half bg-success" />
+                <span>Payment received</span>
+                <span className="text-on-surface-muted ml-2 text-xs">15 min ago</span>
+              </div>
+              <div className="flex items-center gap-2 px-3 py-1 rounded-sm bg-surface-subtle hover:bg-surface">
+                <span className="size-2 rounded-half bg-warning" />
+                <span>System update</span>
+                <span className="text-on-surface-muted ml-2 text-xs">30 min ago</span>
+              </div>
+            </div>
+            <div className="px-3 py-2 text-center text-on-surface-muted">
+              <span className="font-label text-label-sm">Mark all as read</span>
+            </div>
+          </div>
+        )}
 
         <div className="relative" ref={menuRef}>
           <button
@@ -119,8 +156,7 @@ export function TopBar() {
                 href="/profile"
                 className="flex items-center gap-2 px-3 py-2 font-label text-label-md text-on-surface hover:bg-surface-subtle"
               >
-                <User size={16} aria-hidden />
-                {t("shell.profile")}
+                <User size={16} aria-hidden />{t("shell.profile")}
               </Link>
               <button
                 role="menuitem"
@@ -128,8 +164,7 @@ export function TopBar() {
                 onClick={() => void signOut()}
                 className="flex w-full items-center gap-2 px-3 py-2 text-start font-label text-label-md text-on-surface hover:bg-surface-subtle"
               >
-                <LogOut size={16} aria-hidden />
-                {t("shell.signOut")}
+                <LogOut size={16} aria-hidden />{t("shell.signOut")}
               </button>
             </div>
           )}
