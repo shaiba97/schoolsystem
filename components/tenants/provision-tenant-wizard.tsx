@@ -18,7 +18,10 @@ import {
 import { cn } from "@/lib/utils";
 import { ApiError, systemApiFetch } from "@/lib/api/client";
 import type { PlatformTier } from "@/lib/api/plan-types";
-import { MARKETS, marketByIso } from "@/lib/api/markets";
+import {
+  MARKETS,
+  phoneCodeFor,
+} from "@/lib/api/platform-markets";
 import type { PlatformProvisionResult } from "@/lib/api/provision-types";
 import { useSocket } from "@/lib/socket/use-socket";
 
@@ -38,7 +41,6 @@ const LEVELS = [
   { key: "university", label: "University", grades: "Not selected" },
 ] as const;
 
-const PHONE_KEYS = ["SA +966", "AE +971", "EG +20", "KE +254", "SD +249"];
 
 type Track = { en: string; ar: string };
 
@@ -358,10 +360,12 @@ export function ProvisionTenantWizard() {
           name: form.name.trim(),
           nameAr: form.nameAr.trim() || undefined,
           countryCode: form.countryCode,
+          phone: form.phoneLocal.trim()
+            ? `${phoneCodeFor(form.countryCode) || form.phoneKey} ${form.phoneLocal.trim()}`
+            : undefined,
           email: form.email.trim() || undefined,
-          phone: form.phoneLocal.trim() ? `${form.phoneKey} ${form.phoneLocal.trim()}` : undefined,
           adminName: form.adminName.trim(),
-          adminEmail: form.adminEmail.trim(),
+          adminEmail: form.adminEmail.trim() || undefined,
           adminPhone: form.adminPhoneLocal.trim() ? `${form.adminPhoneKey} ${form.adminPhoneLocal.trim()}` : undefined,
           adminPassword: form.adminPassword,
           planCode: form.planCode || undefined,
@@ -728,7 +732,12 @@ export function ProvisionTenantWizard() {
                         id="countryCode"
                         name="countryCode"
                         value={form.countryCode}
-                        onChange={(e) => update("countryCode", e.target.value)}
+                        onChange={(e) => {
+                          const iso = e.target.value;
+                          update("countryCode", iso);
+                          update("phoneKey", phoneCodeFor(iso) || form.phoneKey);
+                          update("adminPhoneKey", phoneCodeFor(iso) || form.adminPhoneKey);
+                        }}
                         aria-invalid={Boolean(errors.country)}
                         aria-describedby={errors.country ? "country-error" : undefined}
                         className={cn(
@@ -837,8 +846,10 @@ export function ProvisionTenantWizard() {
                         onChange={(e) => update("phoneKey", e.target.value)}
                         className="h-11 w-[110px] shrink-0 rounded-xl border border-input bg-card px-2 text-sm text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)] outline-none transition-[border-color,box-shadow] focus:border-primary focus:ring-4 focus:ring-primary/10"
                       >
-                        {PHONE_KEYS.map((key) => (
-                          <option key={key}>{key}</option>
+                        {MARKETS.map((entry) => (
+                          <option key={entry.iso} value={`${entry.phoneCode} ${entry.country}`}>
+                            {entry.phoneCode} · {entry.country}
+                          </option>
                         ))}
                       </select>
                       <input
@@ -1284,8 +1295,10 @@ export function ProvisionTenantWizard() {
                         onChange={(e) => update("adminPhoneKey", e.target.value)}
                         className="h-11 w-[110px] shrink-0 rounded-xl border border-input bg-card px-2 text-sm text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)] outline-none transition-[border-color,box-shadow] focus:border-primary focus:ring-4 focus:ring-primary/10"
                       >
-                        {PHONE_KEYS.map((key) => (
-                          <option key={key}>{key}</option>
+                        {MARKETS.map((entry) => (
+                          <option key={entry.iso} value={`${entry.phoneCode} ${entry.country}`}>
+                            {entry.phoneCode} · {entry.country}
+                          </option>
                         ))}
                       </select>
                       <input
@@ -1411,7 +1424,7 @@ export function ProvisionTenantWizard() {
                     <p className="body-md mt-1 font-medium">{form.name || "—"}</p>
                     {form.nameAr ? <p className="body-sm text-foreground/55" dir="rtl">{form.nameAr}</p> : null}
                     <p className="body-sm text-foreground/55">
-                      {form.city || "—"}, {marketByIso(form.countryCode)?.country}
+                      {form.city || "—"}, {MARKETS.find((m) => m.iso === form.countryCode)?.country}
                     </p>
                   </div>
                   <div className="rounded-xl border border-border bg-background/50 p-4">
