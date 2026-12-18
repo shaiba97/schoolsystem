@@ -103,6 +103,27 @@ const EMPTY: FormState = {
   logoUrl: "",
 };
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_PATTERN = /^\+?[0-9][0-9\s-]{5,29}$/;
+
+function isEmail(value: string): boolean {
+  return EMAIL_PATTERN.test(value.trim());
+}
+
+function isPhone(value: string): boolean {
+  return PHONE_PATTERN.test(value.trim());
+}
+
+/** At least one phone or one email is required for a school or its admin. */
+function requireContact(
+  email: string,
+  phone: string,
+  missingKey: string,
+): Record<string, string> {
+  if (isEmail(email) || isPhone(phone)) return {};
+  return { [missingKey]: "contactRequired" };
+}
+
 function passwordStrength(value: string): { ok: boolean; label: string } {
   const strong =
     value.length >= 12 && /[A-Z]/.test(value) && /\d/.test(value) && /[^A-Za-z0-9]/.test(value);
@@ -142,10 +163,20 @@ function resolveErrorText(error: string | undefined, en: boolean): string | unde
       return en ? "Country is required." : "الدولة مطلوبة.";
     case "emailRequired":
       return en ? "Email is required." : "البريد الإلكتروني مطلوب.";
+    case "contactRequired":
+      return en
+        ? "Add at least one phone number or one email address."
+        : "أضف رقم هاتف أو بريداً إلكترونياً على الأقل.";
+    case "schoolContactRequired":
+      return en
+        ? "Add at least one phone number or one email address for the school."
+        : "أضف رقم هاتف أو بريداً إلكترونياً على الأقل للمدرسة.";
     case "emailInvalid":
       return en ? "Enter a valid email." : "أدخل بريداً إلكترونياً صالحاً.";
     case "phoneRequired":
       return en ? "Phone number is required." : "رقم الهاتف مطلوب.";
+    case "phoneInvalid":
+      return en ? "Enter a valid phone number." : "أدخل رقم هاتف صالحاً.";
     case "cityRequired":
       return en ? "City is required." : "المدينة مطلوبة.";
     case "registrationRequired":
@@ -156,12 +187,14 @@ function resolveErrorText(error: string | undefined, en: boolean): string | unde
       return en ? "Add at least one track." : "أضف مساراً على الأقل.";
     case "adminNameRequired":
       return en ? "Administrator name is required." : "اسم المسؤول مطلوب.";
-    case "adminEmailRequired":
-      return en ? "Administrator email is required." : "بريد المسؤول مطلوب.";
     case "adminEmailInvalid":
       return en ? "Enter a valid administrator email." : "أدخل بريداً صالحاً للمسؤول.";
-    case "adminPhoneRequired":
-      return en ? "Administrator phone is required." : "هاتف المسؤول مطلوب.";
+    case "adminPhoneInvalid":
+      return en ? "Enter a valid administrator phone number." : "أدخل رقم هاتف مسؤول صالحاً.";
+    case "adminContactRequired":
+      return en
+        ? "The administrator needs at least one phone number or one email address."
+        : "يحتاج المسؤول إلى رقم هاتف أو بريد إلكتروني واحد على الأقل.";
     case "passwordRequired":
       return en ? "Password is required." : "كلمة المرور مطلوبة.";
     case "passwordTooShort":
@@ -266,9 +299,13 @@ export function ProvisionTenantWizard() {
     const nextErrors: Record<string, string> = {};
     if (activeTab === "school") {
       if (!form.name.trim()) nextErrors.name = "nameRequired";
-      if (form.email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim()))
-        nextErrors.email = "emailInvalid";
-      if (!form.email.trim() && !form.phoneLocal.trim()) nextErrors.phone = "phoneRequired";
+      if (form.email.trim() && !isEmail(form.email)) nextErrors.email = "emailInvalid";
+      if (form.phoneLocal.trim() && !isPhone(form.phoneLocal))
+        nextErrors.phone = "phoneInvalid";
+      Object.assign(
+        nextErrors,
+        requireContact(form.email, form.phoneLocal, "schoolContactRequired"),
+      );
       if (form.city.trim() && form.city.trim().length < 1) nextErrors.city = "cityRequired";
       if (!form.registrationNumber.trim()) nextErrors.registrationNo = "registrationRequired";
       if (!form.schoolType) nextErrors.schoolType = "schoolTypeRequired";
@@ -280,10 +317,15 @@ export function ProvisionTenantWizard() {
     }
     if (activeTab === "administrator") {
       if (!form.adminName.trim() || form.adminName.trim().length < 3) nextErrors.adminName = "adminNameRequired";
-      if (!form.adminEmail.trim()) nextErrors.adminEmail = "adminEmailRequired";
-      else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.adminEmail.trim()))
+      if (form.adminEmail.trim() && !isEmail(form.adminEmail))
         nextErrors.adminEmail = "adminEmailInvalid";
-      if (!form.adminEmail.trim() && !form.adminPhoneLocal.trim()) nextErrors.adminPhone = "adminPhoneRequired";
+      if (form.adminPhoneLocal.trim() && !isPhone(form.adminPhoneLocal))
+        nextErrors.adminPhone = "adminPhoneInvalid";
+      Object.assign(nextErrors, requireContact(
+        form.adminEmail,
+        form.adminPhoneLocal,
+        "adminContactRequired",
+      ));
       if (!form.adminPassword) nextErrors.adminPassword = "passwordRequired";
       else if (form.adminPassword.length < 8) nextErrors.adminPassword = "passwordTooShort";
       else if (!/[A-Za-z]/.test(form.adminPassword)) nextErrors.adminPassword = "passwordNoLetter";
@@ -297,8 +339,12 @@ export function ProvisionTenantWizard() {
   };
 
   async function provision() {
-    if (!(form.email.trim() || form.phoneLocal.trim()) || !(form.adminEmail.trim() || form.adminPhoneLocal.trim())) {
-      setFormError("At least one phone or email is required for the school and for the administrator.");
+    const stepErrors = validateCurrentStep();
+    if (Object.keys(stepErrors).length > 0) {
+      setErrors(stepErrors);
+      setFormError(
+        "Check the highlighted contact details before you create the school.",
+      );
       setPending(false);
       return;
     }
@@ -755,7 +801,7 @@ export function ProvisionTenantWizard() {
                   <div className="space-y-1.5">
                     <label htmlFor="email" className="label-md block text-foreground">
                       Email
-                      <span className="text-destructive"> *</span>
+                      <span className="text-foreground/40"> (optional)</span>
                     </label>
                     <input
                       id="email"
@@ -781,7 +827,8 @@ export function ProvisionTenantWizard() {
                   </div>
                   <div className="space-y-1.5">
                     <label htmlFor="phoneLocal" className="label-md block text-foreground">
-                      Phone (optional)
+                      Phone
+                      <span className="text-foreground/40"> (optional)</span>
                     </label>
                     <div className="flex gap-2">
                       <select
@@ -816,6 +863,12 @@ export function ProvisionTenantWizard() {
                       />
                     </div>
                     {errors.phone ? <p id="phone-error" className="body-sm font-medium text-destructive">{resolveErrorText(errors.phone, true)}</p> : null}
+                  </div>
+                  <div className="md:col-span-2">
+                    <p className="body-sm text-foreground/55">
+                      One of the two is enough: a phone number or an email
+                      address for the school.
+                    </p>
                   </div>
                   <div className="space-y-1.5 md:col-span-2">
                     <label htmlFor="address" className="label-md block text-foreground">
@@ -1195,7 +1248,7 @@ export function ProvisionTenantWizard() {
                   <div className="space-y-1.5">
                     <label htmlFor="adminEmail" className="label-md block text-foreground">
                       Email
-                      <span className="text-destructive"> *</span>
+                      <span className="text-foreground/40"> (optional)</span>
                     </label>
                     <input
                       id="adminEmail"
@@ -1221,7 +1274,8 @@ export function ProvisionTenantWizard() {
                   </div>
                   <div className="space-y-1.5">
                     <label htmlFor="adminPhoneLocal" className="label-md block text-foreground">
-                      Phone (optional)
+                      Phone
+                      <span className="text-foreground/40"> (optional)</span>
                     </label>
                     <div className="flex gap-2">
                       <select
@@ -1256,6 +1310,12 @@ export function ProvisionTenantWizard() {
                       />
                     </div>
                     {errors.adminPhone ? <p id="adminPhone-error" className="body-sm font-medium text-destructive">{resolveErrorText(errors.adminPhone, true)}</p> : null}
+                  </div>
+                  <div className="md:col-span-2">
+                    <p className="body-sm text-foreground/55">
+                      One of the two is enough: a phone number or an email
+                      address for the administrator.
+                    </p>
                   </div>
                   <div className="space-y-1.5">
                     <label htmlFor="adminPassword" className="label-md block text-foreground">
@@ -1369,9 +1429,11 @@ export function ProvisionTenantWizard() {
                   <div className="rounded-xl border border-border bg-background/50 p-4">
                     <p className="label-sm text-foreground/60">Administrator</p>
                     <p className="body-md mt-1 font-medium">{form.adminName || "—"}</p>
-                    <p className="body-sm text-foreground/55">{form.adminEmail || "—"}</p>
                     <p className="body-sm text-foreground/55">
-                      {form.adminPhoneKey} {form.adminPhoneLocal}
+                      {form.adminEmail.trim() || "—"}
+                      {form.adminPhoneLocal.trim()
+                        ? ` · ${form.adminPhoneKey} ${form.adminPhoneLocal}`
+                        : ""}
                     </p>
                   </div>
                 </div>
