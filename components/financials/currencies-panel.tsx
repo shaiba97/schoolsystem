@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Save } from "lucide-react";
+import { RefreshCw, Save } from "lucide-react";
 import type { PlatformCurrencyRow } from "@/lib/api/platform-types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,10 +24,16 @@ export function CurrenciesPanel({
   rows,
   isSuperAdmin,
   onUpdate,
+  onSync,
+  syncing = false,
+  syncNote = null,
 }: {
   rows: PlatformCurrencyRow[];
   isSuperAdmin: boolean;
   onUpdate: (code: string, input: { rateToUsd: number; autoSync?: boolean }) => void;
+  onSync?: () => void;
+  syncing?: boolean;
+  syncNote?: string | null;
 }) {
   const [drafts, setDrafts] = React.useState<Record<string, string>>({});
 
@@ -42,10 +48,27 @@ export function CurrenciesPanel({
 
   return (
     <div className="flex flex-col gap-3 pt-4">
-      <p className="text-xs text-muted-foreground">
-        Rates are quoted as units per 1 USD. Changing a rate moves every converted
-        figure in this console immediately.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">
+          Rates are quoted as units per 1 USD. Changing a rate moves every converted
+          figure in this console immediately.
+        </p>
+        {onSync ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={!isSuperAdmin || syncing}
+            onClick={onSync}
+          >
+            <RefreshCw size={14} aria-hidden className={syncing ? "animate-spin" : undefined} />
+            {syncing ? "Syncing live rates..." : "Sync live rates"}
+          </Button>
+        ) : null}
+      </div>
+      {syncNote ? (
+        <p className="text-xs text-muted-foreground">{syncNote}</p>
+      ) : null}
       <div className="border-t">
         <Table>
           <TableHeader>

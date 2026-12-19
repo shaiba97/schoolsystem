@@ -4,12 +4,14 @@ import * as React from "react";
 import { ApiError, systemApiFetch } from "@/lib/api/client";
 import { useI18n } from "@/lib/i18n/locale-provider";
 import type { MessageKey } from "@/lib/i18n/messages";
-import type { PlatformCoupon } from "@/lib/api/platform-types";
+import type {
+  PlatformCoupon,
+  PlatformPartnerPayoutRow,
+} from "@/lib/api/platform-types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
@@ -24,24 +26,27 @@ function emptyForm() {
     code: "",
     kind: "percent" as "percent" | "fixed",
     value: "",
-    scope: "all" as "all" | "plan" | "region",
-    scopeLabel: "",
     partnerName: "",
     partnerRegion: "",
-    partnerEmail: "",
     partnerPhone: "",
     partnerPayout: "",
-    partnerNotes: "",
     commission: "",
-    maxRedemptions: "",
-    expiresAt: "",
     isActive: true,
   };
+}
+
+function emptyPayoutForm() {
+  return { amount: "", reference: "", notes: "" };
+}
+
+function money(value: number) {
+  return `$${value.toFixed(2)}`;
 }
 
 export function PartnerCouponsClient({ embedded = false }: { embedded?: boolean } = {}) {
   const { t } = useI18n();
   const [rows, setRows] = React.useState<PlatformCoupon[] | null>(null);
+  const [payouts, setPayouts] = React.useState<PlatformPartnerPayoutRow[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState<string | null>(null);
@@ -50,6 +55,10 @@ export function PartnerCouponsClient({ embedded = false }: { embedded?: boolean 
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<PlatformCoupon | null>(null);
   const [form, setForm] = React.useState(emptyForm());
+  const [payoutTarget, setPayoutTarget] = React.useState<PlatformPartnerPayoutRow | null>(
+    null,
+  );
+  const [payoutForm, setPayoutForm] = React.useState(emptyPayoutForm());
 
   React.useEffect(() => {
     try {
@@ -65,8 +74,14 @@ export function PartnerCouponsClient({ embedded = false }: { embedded?: boolean 
     setLoading(true);
     setError(null);
     try {
-      const result = await systemApiFetch<PlatformCoupon[]>("/platform/coupons");
-      setRows(result);
+      const [coupons, payoutRows] = await Promise.all([
+        systemApiFetch<PlatformCoupon[]>("/platform/coupons"),
+        systemApiFetch<PlatformPartnerPayoutRow[]>(
+          "/platform/financials/partners/payouts",
+        ).catch(() => [] as PlatformPartnerPayoutRow[]),
+      ]);
+      setRows(coupons);
+      setPayouts(payoutRows);
     } catch (err) {
       setRows(null);
       setError(err instanceof ApiError ? err.message : t("coupons.backendNote"));
@@ -95,21 +110,14 @@ export function PartnerCouponsClient({ embedded = false }: { embedded?: boolean 
       code: row.code,
       kind: row.kind,
       value: String(row.value),
-      scope: row.scope,
-      scopeLabel: row.scopeLabel ?? "",
       partnerName: row.partnerName ?? "",
       partnerRegion: row.partnerRegion ?? "",
-      partnerEmail: row.partnerContactEmail ?? "",
       partnerPhone: row.partnerContactPhone ?? "",
       partnerPayout: row.partnerPayoutReference ?? "",
-      partnerNotes: row.partnerNotes ?? "",
       commission:
         row.partnerCommissionPercent != null
           ? String(row.partnerCommissionPercent)
           : "",
-      maxRedemptions:
-        row.maxRedemptions != null ? String(row.maxRedemptions) : "",
-      expiresAt: row.expiresAt ? row.expiresAt.slice(0, 10) : "",
       isActive: row.status === "active",
     });
     setDialogOpen(true);
@@ -119,25 +127,19 @@ export function PartnerCouponsClient({ embedded = false }: { embedded?: boolean 
     setPending("save");
     setError(null);
     try {
+      // Partner coupons apply to any plan and expire on their own after six
+      // months; the form only carries the partner's discount and commission.
       const payload: Record<string, unknown> = {
         code: form.code.trim().toUpperCase(),
         kind: form.kind === "percent" ? "PERCENT" : "FIXED",
         value: Number(form.value),
-        scope: form.scope,
-        scopeLabel: form.scopeLabel.trim() || undefined,
+        scope: "all",
         partnerName: form.partnerName.trim() || undefined,
         partnerRegion: form.partnerRegion.trim() || undefined,
-        partnerContactEmail: form.partnerEmail.trim() || undefined,
         partnerContactPhone: form.partnerPhone.trim() || undefined,
         partnerPayoutReference: form.partnerPayout.trim() || undefined,
-        partnerNotes: form.partnerNotes.trim() || undefined,
         partnerCommissionPercent:
           form.commission.trim() === "" ? null : Number(form.commission),
-        maxRedemptions:
-          form.maxRedemptions.trim() === ""
-            ? undefined
-            : Number(form.maxRedemptions),
-        expiresAt: form.expiresAt.trim() === "" ? undefined : form.expiresAt,
         isActive: form.isActive,
       };
 
@@ -191,6 +193,41 @@ export function PartnerCouponsClient({ embedded = false }: { embedded?: boolean 
     }
   }
 
+  function openPayout(target: PlatformPartnerPayoutRow) {
+    setPayoutTarget(target);
+    setPayoutForm({
+      amount: target.owingUsd > 0 ? String(target.owingUsd) : "",
+      reference: target.payoutReference ?? "",
+      notes: "",
+    });
+  }
+
+  async function submitPayout() {
+    if (!payoutTarget) return;
+    setPending("payout");
+    setError(null);
+    try {
+      await systemApiFetch(
+        `/platform/financials/partners/${payoutTarget.partnerId}/payouts`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            amount: Number(payoutForm.amount),
+            reference: payoutForm.reference.trim() || undefined,
+            notes: payoutForm.notes.trim() || undefined,
+          }),
+        },
+      );
+      setPayoutTarget(null);
+      setPayoutForm(emptyPayoutForm());
+      await load();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t("coupons.backendNote"));
+    } finally {
+      setPending(null);
+    }
+  }
+
   const filtered = (rows ?? []).filter((row) => {
     const q = query.trim().toLowerCase();
     if (!q) return true;
@@ -206,6 +243,9 @@ export function PartnerCouponsClient({ embedded = false }: { embedded?: boolean 
     active: rows?.filter((r) => r.status === "active").length ?? 0,
     redemptions: rows?.reduce((s, r) => s + r.redemptions, 0) ?? 0,
     schools: rows?.reduce((s, r) => s + r.partnerSchoolsCount, 0) ?? 0,
+    owed: payouts.reduce((s, r) => s + r.owedUsd, 0),
+    paid: payouts.reduce((s, r) => s + r.paidUsd, 0),
+    owing: payouts.reduce((s, r) => s + r.owingUsd, 0),
   };
 
   return (
@@ -248,18 +288,12 @@ export function PartnerCouponsClient({ embedded = false }: { embedded?: boolean 
           <p className="text-2xl font-semibold tabular-nums">{totals.active}</p>
         </div>
         <div className="rounded-xl border border-border p-3">
-          <p className="text-xs text-muted-foreground">
-            {t("coupons.col.redemptions")}
-          </p>
-          <p className="text-2xl font-semibold tabular-nums">
-            {totals.redemptions}
-          </p>
+          <p className="text-xs text-muted-foreground">Commission owed</p>
+          <p className="text-2xl font-semibold tabular-nums">{money(totals.owed)}</p>
         </div>
         <div className="rounded-xl border border-border p-3">
-          <p className="text-xs text-muted-foreground">
-            {t("partners.col.referred")}
-          </p>
-          <p className="text-2xl font-semibold tabular-nums">{totals.schools}</p>
+          <p className="text-xs text-muted-foreground">Still owing</p>
+          <p className="text-2xl font-semibold tabular-nums">{money(totals.owing)}</p>
         </div>
       </div>
 
@@ -289,9 +323,6 @@ export function PartnerCouponsClient({ embedded = false }: { embedded?: boolean 
                 {t("coupons.col.value")}
               </th>
               <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">
-                {t("coupons.col.scope")}
-              </th>
-              <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">
                 {t("coupons.col.status")}
               </th>
               <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">
@@ -306,23 +337,20 @@ export function PartnerCouponsClient({ embedded = false }: { embedded?: boolean 
               <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">
                 {t("partners.col.commission")}
               </th>
-              <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">
-                {t("partners.col.referred")}
-              </th>
               <th className="px-4 py-2.5" aria-label="Actions" />
             </tr>
           </thead>
           <tbody>
             {loading && !rows ? (
               <tr>
-                <td colSpan={10} className="px-4 py-6 text-center text-muted-foreground">
+                <td colSpan={8} className="px-4 py-6 text-center text-muted-foreground">
                   {t("common.loading")}
                 </td>
               </tr>
             ) : null}
             {!loading && filtered.length === 0 ? (
               <tr>
-                <td colSpan={10} className="px-4 py-6 text-center text-muted-foreground">
+                <td colSpan={8} className="px-4 py-6 text-center text-muted-foreground">
                   {t("coupons.backendNote")}
                 </td>
               </tr>
@@ -335,9 +363,6 @@ export function PartnerCouponsClient({ embedded = false }: { embedded?: boolean 
                 <td className="px-4 py-3">
                   {row.kind === "percent" ? `${row.value}%` : row.value}
                 </td>
-                <td className="px-4 py-3 text-muted-foreground">
-                  {row.scopeLabel ?? row.scope}
-                </td>
                 <td className="px-4 py-3">
                   <Badge variant={row.status === "active" ? "default" : "secondary"}>
                     {row.status === "active"
@@ -349,7 +374,6 @@ export function PartnerCouponsClient({ embedded = false }: { embedded?: boolean 
                 </td>
                 <td className="px-4 py-3 font-mono text-muted-foreground">
                   {row.redemptions}
-                  {row.maxRedemptions ? ` / ${row.maxRedemptions}` : ""}
                 </td>
                 <td className="px-4 py-3 text-muted-foreground">
                   {row.expiresAt ? (
@@ -362,8 +386,8 @@ export function PartnerCouponsClient({ embedded = false }: { embedded?: boolean 
                   {row.partnerName ? (
                     <span className="inline-flex flex-col">
                       <span>{row.partnerName}</span>
-                      {row.partnerContactEmail ? (
-                        <span className="text-xs">{row.partnerContactEmail}</span>
+                      {row.partnerContactPhone ? (
+                        <span className="text-xs">{row.partnerContactPhone}</span>
                       ) : null}
                     </span>
                   ) : (
@@ -374,9 +398,6 @@ export function PartnerCouponsClient({ embedded = false }: { embedded?: boolean 
                   {row.partnerCommissionPercent != null
                     ? `${row.partnerCommissionPercent}%`
                     : "—"}
-                </td>
-                <td className="px-4 py-3 font-mono text-muted-foreground">
-                  {row.partnerSchoolsCount}
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 text-end">
                   {isSuperAdmin ? (
@@ -416,8 +437,76 @@ export function PartnerCouponsClient({ embedded = false }: { embedded?: boolean 
         </table>
       </div>
 
+      <section className="flex flex-col gap-3">
+        <h2 className="text-sm font-semibold">Partner payouts</h2>
+        {payouts.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            No partner has referred a school yet. Once a school signs up with a
+            partner coupon, the commission owed and the amount paid appear here.
+          </p>
+        ) : (
+          <div className="overflow-hidden rounded-xl border border-border">
+            <table className="w-full text-sm">
+              <thead className="bg-muted text-start">
+                <tr>
+                  <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">
+                    Partner
+                  </th>
+                  <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">
+                    Schools
+                  </th>
+                  <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">
+                    Owed
+                  </th>
+                  <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">
+                    Paid
+                  </th>
+                  <th className="px-4 py-2.5 text-start font-medium text-muted-foreground">
+                    Owing
+                  </th>
+                  <th className="px-4 py-2.5" aria-label="Actions" />
+                </tr>
+              </thead>
+              <tbody>
+                {payouts.map((row) => (
+                  <tr key={row.partnerId} className="border-t border-border">
+                    <td className="px-4 py-3">
+                      <span className="font-medium">{row.partnerName}</span>
+                      {row.partnerRegion ? (
+                        <p className="text-xs text-muted-foreground">{row.partnerRegion}</p>
+                      ) : null}
+                    </td>
+                    <td className="px-4 py-3 font-mono">{row.schoolsCount}</td>
+                    <td className="px-4 py-3 font-mono">{money(row.owedUsd)}</td>
+                    <td className="px-4 py-3 font-mono">{money(row.paidUsd)}</td>
+                    <td className="px-4 py-3 font-mono font-semibold">
+                      {money(row.owingUsd)}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-end">
+                      {isSuperAdmin ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => openPayout(row)}
+                        >
+                          Record payout
+                        </Button>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="text-xs text-muted-foreground">
+          Commission is earned on the licence value of each referred school.
+          Recording a payout also books a platform expense for the same amount.
+        </p>
+      </section>
+
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle>
               {editing
@@ -455,50 +544,11 @@ export function PartnerCouponsClient({ embedded = false }: { embedded?: boolean 
               </select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label>Scope</Label>
-              <select
-                value={form.scope}
-                onChange={(e) =>
-                  setForm({ ...form, scope: e.target.value as "all" | "plan" | "region" })
-                }
-                className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-sm"
-              >
-                <option value="all">All</option>
-                <option value="plan">Plan</option>
-                <option value="region">Region</option>
-              </select>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{t("coupons.col.scope")} label</Label>
-              <Input
-                value={form.scopeLabel}
-                onChange={(e) => setForm({ ...form, scopeLabel: e.target.value })}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
               <Label>{t("partners.col.commission")}</Label>
               <Input
                 type="number"
                 value={form.commission}
                 onChange={(e) => setForm({ ...form, commission: e.target.value })}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{t("coupons.col.redemptions")} max</Label>
-              <Input
-                type="number"
-                value={form.maxRedemptions}
-                onChange={(e) =>
-                  setForm({ ...form, maxRedemptions: e.target.value })
-                }
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{t("coupons.col.expires")}</Label>
-              <Input
-                type="date"
-                value={form.expiresAt}
-                onChange={(e) => setForm({ ...form, expiresAt: e.target.value })}
               />
             </div>
 
@@ -520,14 +570,6 @@ export function PartnerCouponsClient({ embedded = false }: { embedded?: boolean 
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label>Email</Label>
-              <Input
-                type="email"
-                value={form.partnerEmail}
-                onChange={(e) => setForm({ ...form, partnerEmail: e.target.value })}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
               <Label>Phone</Label>
               <Input
                 value={form.partnerPhone}
@@ -541,14 +583,6 @@ export function PartnerCouponsClient({ embedded = false }: { embedded?: boolean 
                 onChange={(e) => setForm({ ...form, partnerPayout: e.target.value })}
               />
             </div>
-            <div className="flex flex-col gap-1.5 sm:col-span-2">
-              <Label>Notes</Label>
-              <Textarea
-                value={form.partnerNotes}
-                onChange={(e) => setForm({ ...form, partnerNotes: e.target.value })}
-                rows={2}
-              />
-            </div>
             <div className="flex items-center gap-2 sm:col-span-2">
               <Switch
                 checked={form.isActive}
@@ -556,6 +590,9 @@ export function PartnerCouponsClient({ embedded = false }: { embedded?: boolean 
               />
               <Label>{t("common.status")}</Label>
             </div>
+            <p className="sm:col-span-2 text-xs text-muted-foreground">
+              New partner coupons expire automatically after six months.
+            </p>
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setDialogOpen(false)}>
@@ -566,6 +603,61 @@ export function PartnerCouponsClient({ embedded = false }: { embedded?: boolean 
               disabled={pending === "save" || !form.code.trim() || !form.value.trim()}
             >
               {pending === "save" ? t("common.loading") : t("common.save")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(payoutTarget)}
+        onOpenChange={(open) => {
+          if (!open) setPayoutTarget(null);
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Record payout{payoutTarget ? ` - ${payoutTarget.partnerName}` : ""}</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4">
+            <p className="text-sm text-muted-foreground">
+              Owed {payoutTarget ? money(payoutTarget.owedUsd) : money(0)} · Paid{" "}
+              {payoutTarget ? money(payoutTarget.paidUsd) : money(0)} · Owing{" "}
+              {payoutTarget ? money(payoutTarget.owingUsd) : money(0)}
+            </p>
+            <div className="flex flex-col gap-1.5">
+              <Label>Amount (USD)</Label>
+              <Input
+                type="number"
+                step="0.01"
+                min="0"
+                value={payoutForm.amount}
+                onChange={(e) => setPayoutForm({ ...payoutForm, amount: e.target.value })}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>Reference</Label>
+              <Input
+                value={payoutForm.reference}
+                onChange={(e) => setPayoutForm({ ...payoutForm, reference: e.target.value })}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>Notes</Label>
+              <Input
+                value={payoutForm.notes}
+                onChange={(e) => setPayoutForm({ ...payoutForm, notes: e.target.value })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setPayoutTarget(null)}>
+              {t("common.cancel")}
+            </Button>
+            <Button
+              onClick={() => void submitPayout()}
+              disabled={pending === "payout" || !(Number(payoutForm.amount) > 0)}
+            >
+              {pending === "payout" ? t("common.loading") : t("common.save")}
             </Button>
           </DialogFooter>
         </DialogContent>

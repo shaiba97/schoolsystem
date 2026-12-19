@@ -201,6 +201,53 @@ export type PlatformCurrencyRow = {
   lastSyncedAt: string | null;
 };
 
+export type PlatformCurrencySyncResult = {
+  updated: Array<{
+    code: string;
+    rateToUsd: number;
+    previousRateToUsd: number;
+  }>;
+  skipped: string[];
+  fetchedAt: string;
+};
+
+export type PlatformPartnerPayoutSchool = {
+  tenantId: string;
+  tenantName: string;
+  planCode: string;
+  planName: string;
+  couponId: string;
+  couponCode: string;
+  yearlyPriceUsd: number;
+  collected: number;
+  commissionPercent: number;
+  commissionOwedUsd: number;
+};
+
+export type PlatformPartnerPayoutRow = {
+  partnerId: string;
+  partnerName: string;
+  partnerRegion: string | null;
+  partnerStatus: "active" | "inactive";
+  contactEmail: string | null;
+  contactPhone: string | null;
+  payoutReference: string | null;
+  schoolsCount: number;
+  schools: PlatformPartnerPayoutSchool[];
+  owedUsd: number;
+  paidUsd: number;
+  owingUsd: number;
+  payouts: Array<{
+    id: string;
+    amount: number;
+    currency: string;
+    paidAt: string;
+    reference: string | null;
+    notes: string | null;
+    expenseId: string | null;
+  }>;
+};
+
 export type PlatformSubscriptionFinancial = {
   tenantId: string;
   name: string;

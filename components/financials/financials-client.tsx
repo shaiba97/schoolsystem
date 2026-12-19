@@ -6,6 +6,7 @@ import { useI18n } from "@/lib/i18n/locale-provider";
 import { useSocket } from "@/lib/socket/use-socket";
 import type {
   PlatformCurrencyRow,
+  PlatformCurrencySyncResult,
   PlatformExpenseRow,
   PlatformFinancialsOverview,
   PlatformSubscriptionFinancial,
@@ -63,6 +64,8 @@ export function FinancialsClient() {
   const [error, setError] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [isSuperAdmin, setIsSuperAdmin] = React.useState(false);
+  const [syncingCurrencies, setSyncingCurrencies] = React.useState(false);
+  const [currencySyncNote, setCurrencySyncNote] = React.useState<string | null>(null);
   const { socket } = useSocket();
 
   React.useEffect(() => {
@@ -266,6 +269,26 @@ export function FinancialsClient() {
             <CurrenciesPanel
               rows={data.currencies}
               isSuperAdmin={isSuperAdmin}
+              syncing={syncingCurrencies}
+              syncNote={currencySyncNote}
+              onSync={() => {
+                setSyncingCurrencies(true);
+                setCurrencySyncNote(null);
+                void run(async () => {
+                  const result = await systemApiFetch<PlatformCurrencySyncResult>(
+                    "/platform/financials/currencies/sync",
+                    { method: "POST" },
+                  );
+                  setCurrencySyncNote(
+                    result.updated.length === 0
+                      ? "No live rates changed. Binance P2P had no quote for the auto-sync currencies."
+                      : `Updated ${result.updated.length} live rate(s) from Binance P2P.` +
+                          (result.skipped.length > 0
+                            ? ` ${result.skipped.length} currency(ies) kept their stored rate.`
+                            : ""),
+                  );
+                }).finally(() => setSyncingCurrencies(false));
+              }}
               onUpdate={(code, input) =>
                 run(() =>
                   systemApiFetch(`/platform/financials/currencies/${code}`, {
