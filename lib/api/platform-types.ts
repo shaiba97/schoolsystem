@@ -232,6 +232,61 @@ export type PlatformSubscriptionFinancial = {
   outstanding: number | null;
   status: "PAID" | "PARTIAL" | "OVERDUE" | "UNPRICED";
   paymentType: string | null;
+  email: string | null;
+  phone: string | null;
+  timezone: string | null;
+  weekendDays: string[] | null;
+  websiteUrl: string | null;
+  counts: {
+    users: number;
+    students: number;
+    teachers: number;
+  } | null;
+  modules: Array<{
+    id: string;
+    module: string;
+    enabled: boolean;
+  }> | null;
+  payments?: Array<PlatformPaymentRow>;
+  coupon?: PlatformSubscriptionCoupon | null;
+  latestReceipt?: PlatformReceipt | null;
+};
+
+export type PlatformSubscriptionCoupon = {
+  id: string;
+  code: string;
+  kind: "percent" | "fixed";
+  value: number;
+  scope: "all" | "plan" | "region";
+  scopeLabel: string | null;
+  planId: string | null;
+  planName: string | null;
+  partnerId: string | null;
+  partnerName: string | null;
+  partnerRegion: string | null;
+  partnerContactEmail: string | null;
+  partnerContactPhone: string | null;
+  partnerPayoutReference: string | null;
+  partnerNotes: string | null;
+  partnerStatus: string | null;
+  partnerSchoolsCount: number;
+  partnerCommissionPercent: number | null;
+  region: string | null;
+  status: "active" | "paused" | "expired";
+  redemptions: number;
+  maxRedemptions: number | null;
+  expiresAt: string | null;
+  createdAt: string;
+};
+
+export type PlatformReceipt = {
+  id: string;
+  number: string;
+  amount: number;
+  currency: string;
+  status: string;
+  issuedAt: string;
+  paidAt: string | null;
 };
 
 export type PlatformExpenseRow = {

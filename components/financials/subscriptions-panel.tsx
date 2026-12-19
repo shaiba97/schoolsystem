@@ -1,14 +1,13 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import {
-  Banknote,
   FileText,
   History,
   Plus,
 } from "lucide-react";
 import type {
-  PlatformPaymentRow,
   PlatformSubscriptionFinancial,
 } from "@/lib/api/platform-types";
 import { Badge } from "@/components/ui/badge";
@@ -57,14 +56,12 @@ export type PaymentInput = {
 
 export function SubscriptionsPanel({
   rows,
-  payments,
   currencies,
   isSuperAdmin,
   onRecordPayment,
   onIssueReceipt,
 }: {
   rows: PlatformSubscriptionFinancial[];
-  payments: PlatformPaymentRow[];
   currencies: PlatformCurrencyRow[];
   isSuperAdmin: boolean;
   onRecordPayment: (input: PaymentInput) => void;
@@ -75,8 +72,8 @@ export function SubscriptionsPanel({
     currency: string;
   }) => void;
 }) {
+  const router = useRouter();
   const [paying, setPaying] = React.useState<PlatformSubscriptionFinancial | null>(null);
-  const [history, setHistory] = React.useState<PlatformSubscriptionFinancial | null>(null);
 
   if (rows.length === 0) {
     return (
@@ -202,7 +199,9 @@ export function SubscriptionsPanel({
                       type="button"
                       size="sm"
                       variant="ghost"
-                      onClick={() => setHistory(row)}
+                      onClick={() => {
+                        router.push(`/financials/subscriptions/${row.tenantId}`);
+                      }}
                     >
                       <History size={14} aria-hidden />
                       History
@@ -227,46 +226,7 @@ export function SubscriptionsPanel({
         />
       ) : null}
 
-      {history ? (
-        <div className="border-t pt-4">
-          <div className="flex items-center gap-2">
-            <Banknote size={16} className="text-muted-foreground" aria-hidden />
-            <h3 className="text-sm font-semibold">Payments for {history.name}</h3>
-          </div>
-          {payments.filter((payment) => payment.tenantId === history.tenantId).length ===
-          0 ? (
-            <p className="mt-2 text-sm text-muted-foreground">
-              No payment has been recorded for this school yet.
-            </p>
-          ) : (
-            <ul className="mt-2 divide-y border-t">
-              {payments
-                .filter((payment) => payment.tenantId === history.tenantId)
-                .map((payment) => (
-                  <li
-                    key={payment.id}
-                    className="flex flex-wrap items-center gap-3 py-2 text-sm"
-                  >
-                    <span className="font-mono">
-                      {LOCAL.format(payment.amount)} {payment.currency}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {payment.method.replace(/_/g, " ").toLowerCase()}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {formatDate(payment.paidAt)}
-                    </span>
-                    {payment.reference ? (
-                      <span className="font-mono text-xs text-muted-foreground">
-                        {payment.reference}
-                      </span>
-                    ) : null}
-                  </li>
-                ))}
-            </ul>
-          )}
-        </div>
-      ) : null}
+
     </div>
   );
 }

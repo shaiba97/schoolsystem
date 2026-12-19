@@ -8,7 +8,6 @@ import type {
   PlatformCurrencyRow,
   PlatformExpenseRow,
   PlatformFinancialsOverview,
-  PlatformPaymentRow,
   PlatformSubscriptionFinancial,
 } from "@/lib/api/platform-types";
 import type { PlatformUpgradeRequest } from "@/lib/api/plan-types";
@@ -59,7 +58,6 @@ export function FinancialsClient() {
   const { t } = useI18n();
   const [tab, setTab] = React.useState<TabKey>("overview");
   const [data, setData] = React.useState<Bundle>(EMPTY);
-  const [payments, setPayments] = React.useState<PlatformPaymentRow[]>([]);
   const [upgrades, setUpgrades] = React.useState<PlatformUpgradeRequest[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -81,7 +79,7 @@ export function FinancialsClient() {
     setLoading(true);
     setError(null);
     try {
-      const [overview, subscriptions, currencies, expenses, paymentRows, upgradeRows] =
+      const [overview, subscriptions, currencies, expenses, upgradeRows] =
         await Promise.all([
           systemApiFetch<PlatformFinancialsOverview>("/platform/financials/overview"),
           systemApiFetch<PlatformSubscriptionFinancial[]>(
@@ -89,13 +87,11 @@ export function FinancialsClient() {
           ),
           systemApiFetch<PlatformCurrencyRow[]>("/platform/financials/currencies"),
           systemApiFetch<PlatformExpenseRow[]>("/platform/financials/expenses"),
-          systemApiFetch<PlatformPaymentRow[]>("/platform/financials/payments"),
           systemApiFetch<PlatformUpgradeRequest[]>(
             "/platform/plans/upgrade-requests",
           ).catch(() => [] as PlatformUpgradeRequest[]),
         ]);
       setData({ overview, subscriptions, currencies, expenses });
-      setPayments(paymentRows);
       setUpgrades(upgradeRows);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t("financials.loadError"));
@@ -229,7 +225,6 @@ export function FinancialsClient() {
             ) : (
               <SubscriptionsPanel
                 rows={data.subscriptions}
-                payments={payments}
                 currencies={data.currencies}
                 isSuperAdmin={isSuperAdmin}
                 onRecordPayment={(input) =>

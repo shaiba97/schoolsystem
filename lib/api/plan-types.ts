@@ -57,6 +57,23 @@ export type PlatformUpgradeRequest = {
   tenantId: string | null;
   tenantName: string | null;
   tenantSlug: string | null;
+  tenantCountryCode: string | null;
+  tenantCurrency: string | null;
+  tenantTimezone: string | null;
+  currentPlanCode: string | null;
+  currentPlanName: string | null;
+  currentYearlyPrice: number | null;
+  currentTermTotal: number | null;
+  currentStatus: string | null;
+  paidAmount: number | null;
+  coupon: {
+    id: string;
+    code: string;
+    kind: "percent" | "fixed";
+    value: number;
+    partnerName: string | null;
+    partnerCommissionPercent: number | null;
+  } | null;
   requestedPlanId: string | null;
   requestedPlanCode: string | null;
   requestedPlanName: string | null;
@@ -64,9 +81,12 @@ export type PlatformUpgradeRequest = {
   requestedYearlyPrice: number | null;
   requestedMonthlyPrice: number | null;
   requestedTermTotal: number | null;
+  discountAmount: number | null;
+  discountPercent: number | null;
   note: string | null;
   requestedBy: string | null;
   requestedAt: string;
+  status: "pending" | "approved" | "rejected";
 };
 
 export type PlatformExpirationResult = {

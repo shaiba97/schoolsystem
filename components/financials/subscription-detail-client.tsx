@@ -41,9 +41,8 @@ function daysRemaining(expiresAt: string | null, now: number): number | null {
 export function SubscriptionDetailClient() {
   const params = useParams();
   const tenantId = params?.tenantId as string;
-  const [subscription, setSubscription] =
+  const [detail, setDetail] =
     React.useState<PlatformSubscriptionFinancial | null>(null);
-  const [payments, setPayments] = React.useState<PlatformPaymentRow[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [now] = React.useState(() => Date.now());
@@ -54,16 +53,11 @@ export function SubscriptionDetailClient() {
       setLoading(true);
       setError(null);
       try {
-        const [subs, pays] = await Promise.all([
-          systemApiFetch<PlatformSubscriptionFinancial[]>(
-            "/platform/financials/subscriptions",
-          ),
-          systemApiFetch<PlatformPaymentRow[]>("/platform/financials/payments"),
-        ]);
+        const found = await systemApiFetch<PlatformSubscriptionFinancial>(
+          "/platform/financials/subscriptions/" + tenantId,
+        );
         if (cancelled) return;
-        const found = subs.find((s) => s.tenantId === tenantId) ?? null;
-        setSubscription(found);
-        setPayments(pays.filter((p) => p.tenantId === tenantId));
+        setDetail(found);
       } catch (err) {
         if (cancelled) return;
         setError(
@@ -104,7 +98,7 @@ export function SubscriptionDetailClient() {
     );
   }
 
-  if (!subscription) {
+  if (!detail) {
     return (
       <div className="flex flex-col gap-4">
         <Link
@@ -123,10 +117,11 @@ export function SubscriptionDetailClient() {
     );
   }
 
-  const remaining = daysRemaining(subscription.expiresAt, now);
-  const active = subscription.tenantStatus === "ACTIVE";
+  const subscription = detail;
+  const remaining = daysRemaining(subscription?.expiresAt ?? null, now);
+  const active = subscription?.tenantStatus === "ACTIVE";
   const localTerm =
-    subscription.localTermTotal !== null
+    subscription?.localTermTotal !== null
       ? `${LOCAL.format(subscription.localTermTotal)} ${subscription.currency}`
       : null;
 
@@ -153,6 +148,16 @@ export function SubscriptionDetailClient() {
             <p className="font-body text-body-sm text-on-surface-muted">
               {subscription.countryCode ?? "—"} · {subscription.slug}
             </p>
+            {subscription.email ? (
+              <p className="mt-0.5 font-body text-body-sm text-on-surface-muted">
+                {subscription.email}
+              </p>
+            ) : null}
+            {subscription.phone ? (
+              <p className="mt-0.5 font-body text-body-sm text-on-surface-muted">
+                {subscription.phone}
+              </p>
+            ) : null}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -181,6 +186,68 @@ export function SubscriptionDetailClient() {
             Terminate
           </button>
         </div>
+      </section>
+
+      {/* School tenancy details */}
+      <section className="flex flex-col gap-4 rounded-sm border border-border bg-surface-card p-5">
+        <h2 className="font-headline text-title-md text-on-surface">
+          School Tenancy Details
+        </h2>
+        <dl className="grid gap-4 font-body text-body-sm sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <dt className="text-on-surface-muted">Country</dt>
+            <dd className="mt-1 font-label text-label-lg text-on-surface">
+              {subscription.countryCode ?? "—"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-on-surface-muted">Timezone</dt>
+            <dd className="mt-1 font-label text-label-lg text-on-surface">
+              {subscription.timezone ?? "—"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-on-surface-muted">Weekend days</dt>
+            <dd className="mt-1 font-label text-label-lg text-on-surface">
+              {subscription.weekendDays && subscription.weekendDays.length
+                ? subscription.weekendDays.join(", ")
+                : "—"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-on-surface-muted">Website</dt>
+            <dd className="mt-1 font-label text-label-lg text-on-surface">
+              {subscription.websiteUrl
+                ? <a href={subscription.websiteUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-on-surface">{subscription.websiteUrl}</a>
+                : "—"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-on-surface-muted">Users / Students / Teachers</dt>
+            <dd className="mt-1 font-label text-label-lg tabular-nums text-on-surface">
+              {subscription.counts?.users ?? 0} / {subscription.counts?.students ?? 0} / {subscription.counts?.teachers ?? 0}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-on-surface-muted">Modules enabled</dt>
+            <dd className="mt-1">
+              {subscription.modules && subscription.modules.length > 0
+                ? (
+                  <ul className="list-none mt-1 space-y-0.5">
+                    {subscription.modules
+                                            .filter((m: { id: string; module: string; enabled: boolean }) => m.enabled)
+                        .map((m: { id: string; module: string; enabled: boolean }) => (
+                        <li key={m.id} className="flex items-center gap-1.5">
+                          <span className={`size-2 rounded-full ${m.enabled ? "bg-success" : "bg-surface-muted"}`} aria-hidden />
+                          <span className="font-label text-label-md text-on-surface capitalize">{m.module.toLowerCase()}</span>
+                        </li>
+                      ))}
+                  </ul>
+                )
+                : <span className="text-on-surface-muted">—</span>}
+            </dd>
+          </div>
+        </dl>
       </section>
 
       {/* Subscription details & coupon */}
@@ -277,20 +344,51 @@ export function SubscriptionDetailClient() {
                 {subscription.status}
               </strong>
             </div>
-            <div>
-              <span className="text-on-surface-muted">Coupon code:</span>{" "}
-              <strong className="font-label text-on-surface">—</strong>
-            </div>
-            <div>
-              <span className="text-on-surface-muted">Partner:</span>{" "}
-              <strong className="font-label text-on-surface">—</strong>
-            </div>
-            <div>
-              <span className="text-on-surface-muted">Commission earned:</span>{" "}
-              <strong className="font-label tabular-nums text-success">
-                {USD2.format(0)}
-              </strong>
-            </div>
+            {subscription.coupon ? (
+              <React.Fragment>
+                <div>
+                  <span className="text-on-surface-muted">Coupon code:</span>{" "}
+                  <strong className="font-label text-on-surface">
+                    {subscription.coupon.code}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-on-surface-muted">Discount:</span>{" "}
+                  <strong className="font-label text-on-surface">
+                    {subscription.coupon.kind === "percent"
+                      ? `${subscription.coupon.value}%`
+                      : `USD ${subscription.coupon.value}`}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-on-surface-muted">Partner:</span>{" "}
+                  <strong className="font-label text-on-surface">
+                    {subscription.coupon.partnerName ?? "—"}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-on-surface-muted">Commission earned:</span>{" "}
+                  <strong className="font-label tabular-nums text-success">
+                    {subscription.coupon.partnerCommissionPercent !== null
+                      ? `${subscription.coupon.partnerCommissionPercent}%`
+                      : "—"}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-on-surface-muted">Redemptions:</span>{" "}
+                  <strong className="font-label text-on-surface">
+                    {subscription.coupon.redemptions}{" "}
+                    {subscription.coupon.maxRedemptions !== null
+                      ? ` / ${subscription.coupon.maxRedemptions}`
+                      : ""}
+                  </strong>
+                </div>
+              </React.Fragment>
+            ) : (
+              <div className="text-on-surface-muted">
+                No coupon applied to this subscription.
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -322,7 +420,7 @@ export function SubscriptionDetailClient() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border text-body-sm tabular-nums">
-              {payments.length === 0 ? (
+              {subscription.payments && subscription.payments.length === 0 ? (
                 <tr>
                   <td
                     colSpan={5}
@@ -332,7 +430,7 @@ export function SubscriptionDetailClient() {
                   </td>
                 </tr>
               ) : (
-                payments.map((p) => (
+                subscription.payments?.map((p: PlatformPaymentRow) => (
                   <tr key={p.id}>
                     <td className="px-3 py-2">{formatDate(p.paidAt)}</td>
                     <td className="px-3 py-2 text-end font-label">
@@ -344,7 +442,7 @@ export function SubscriptionDetailClient() {
                     <td className="px-3 py-2">{p.reference ?? "—"}</td>
                     <td className="px-3 py-2 text-end">
                       <span className="font-label text-on-surface-muted">
-                        —
+                        {subscription.latestReceipt?.number ?? "—"}
                       </span>
                     </td>
                   </tr>
@@ -353,6 +451,43 @@ export function SubscriptionDetailClient() {
             </tbody>
           </table>
         </div>
+
+        {subscription.latestReceipt ? (
+          <section className="mt-4 flex flex-col gap-3 rounded-sm border border-border bg-surface-card p-5">
+            <h2 className="font-headline text-title-md text-on-surface">
+              Latest Receipt
+            </h2>
+            <dl className="grid gap-4 font-body text-body-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-on-surface-muted">Receipt number</dt>
+                <dd className="mt-1 font-label text-label-lg text-on-surface">
+                  {subscription.latestReceipt.number}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-on-surface-muted">Amount</dt>
+                <dd className="mt-1 font-label text-label-lg tabular-nums text-on-surface">
+                  {LOCAL.format(subscription.latestReceipt.amount)} {subscription.latestReceipt.currency}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-on-surface-muted">Status</dt>
+                <dd className="mt-1">
+                  <span className={`rounded-full bg-${subscription.latestReceipt.status === "PAID" ? "success-container" : "warning-container"} px-2 py-0.5 font-label text-label-sm text-${subscription.latestReceipt.status === "PAID" ? "on-success-container" : "on-warning-container"}`}>
+                    {subscription.latestReceipt.status}
+                  </span>
+                </dd>
+              </div>
+              <div>
+                <dt className="text-on-surface-muted">Issued / Paid</dt>
+                <dd className="mt-1 tabular-nums text-on-surface">
+                  {formatDate(subscription.latestReceipt.issuedAt)}{" "} /{" "}
+                  {formatDate(subscription.latestReceipt.paidAt)}
+                </dd>
+              </div>
+            </dl>
+          </section>
+        ) : null}
 
         <h2 className="mt-2 font-headline text-title-md text-on-surface">
           Upgrade Request History
